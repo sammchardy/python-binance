@@ -1,5 +1,28 @@
 Changelog
 
+v1.0.38 - 2026-12-09
+^^^^^^^^^^^^^^^^^^^^
+
+**Added**
+
+- feat: spot endpoints for execution rules, reference price, historical block trades, my filters, order amendments, amend keep priority and OPO/OPOCO order lists (REST and WebSocket API)
+- feat: spot WebSocket API session methods (``ws_session_logon``, ``ws_session_status``, ``ws_session_logout``, ``ws_session_subscriptions``) and ``ws_get_all_order_lists``
+- feat: COIN-M futures algo (conditional) orders and COIN-M futures WebSocket API (``ws_futures_coin_*``)
+- feat: USD-M futures ``futures_v1_get_trading_schedule``, ``futures_v3_get_account`` and ``futures_v1_post_stock_contract``
+- feat: new portfolio margin, portfolio margin pro, options, margin, wallet, simple earn, algo and sub-account endpoints from the 2026 Binance changelogs (see Endpoints.md)
+- feat: new streams: spot block trade, reference price, average price and rolling window tickers; futures liquidation orders, composite index, asset index and trading session; COIN-M index price and mark price klines
+- feat: ``user_socket(filter=...)`` for user data stream subscription filters and ``kline_socket(timezone_offset=...)``
+- feat: async versions of all methods that only existed on the sync client
+
+**Fixed**
+
+- fix: ``options_bill`` used POST instead of GET
+- fix: ``index_price_socket`` subscribed to the retired ``<pair>@indexPrice@1s`` stream
+- fix: ``coin_futures_user_socket`` ignored demo and testnet
+- fix: stock contract endpoints returning plain text ``SUCCESS`` raised an invalid response error
+- fix: ``futures_coin_accout_order_history_download_link`` typo, the correctly spelled ``futures_coin_account_order_history_download_link`` is now available (old name kept as alias)
+- chore: CI lint job on Python 3.12, pin ``aioresponses`` on Python 3.8, fix ruff and pyright errors
+
 v1.0.37 - 2026-06-08
 ^^^^^^^^^^^^^^^^^^^^
 
