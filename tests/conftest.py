@@ -61,6 +61,23 @@ def futuresClient():
     return Client(futures_api_key, futures_api_secret, {"proxies": proxies}, demo=demo)
 
 
+@pytest.fixture(scope="function")
+def demoClient():
+    """Demo trading client (spot + futures), see https://demo.binance.com"""
+    return Client(futures_api_key, futures_api_secret, {"proxies": proxies}, demo=True)
+
+
+@pytest_asyncio.fixture(scope="function")
+async def demoClientAsync():
+    client = AsyncClient(
+        futures_api_key, futures_api_secret, https_proxy=proxy, demo=True
+    )
+    try:
+        yield client
+    finally:
+        await client.close_connection()
+
+
 @pytest_asyncio.fixture(scope="function")
 async def clientAsync():
     client = AsyncClient(api_key, api_secret, https_proxy=proxy, testnet=testnet)

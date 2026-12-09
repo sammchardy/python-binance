@@ -437,6 +437,58 @@ class BinanceSocketManager:
 
         return self._get_socket(symbol.lower() + "@trade")
 
+    def block_trade_socket(self, symbol: str):
+        """Start a websocket for symbol block trade data
+
+        https://developers.binance.com/docs/binance-spot-api-docs/web-socket-streams#block-trade-streams
+
+        :param symbol: required
+        :type symbol: str
+
+        :returns: connection key string if successful, False otherwise
+
+        Message Format
+
+        .. code-block:: python
+
+            {
+                "e": "blockTrade",      # event type
+                "E": 1772506983582,     # event time
+                "s": "BNBBTC",          # symbol
+                "t": 582,               # block trade id
+                "p": "0.052",           # price
+                "q": "5838",            # quantity
+                "T": 1772506983321,     # trade time
+                "m": true               # is the buyer the maker
+            }
+
+        """
+        return self._get_socket(symbol.lower() + "@blockTrade")
+
+    def reference_price_socket(self, symbol: str):
+        """Start a websocket for the reference price of a symbol (updates every 1000ms)
+
+        https://developers.binance.com/docs/binance-spot-api-docs/web-socket-streams#reference-price-streams
+
+        :param symbol: required
+        :type symbol: str
+
+        :returns: connection key string if successful, False otherwise
+
+        Message Format
+
+        .. code-block:: python
+
+            {
+                "e": "referencePrice",  # event type
+                "s": "BAZUSD",          # symbol
+                "r": "1.00",            # reference price (null if no reference price)
+                "t": 1770313263917      # engine timestamp when reference price was valid
+            }
+
+        """
+        return self._get_socket(symbol.lower() + "@referencePrice")
+
     def aggtrade_socket(self, symbol: str):
         """Start a websocket for symbol trade data
 
@@ -710,7 +762,9 @@ class BinanceSocketManager:
                 "p": "9636.57860000",     // Index Price
               }
         """
-        stream_name = "@indexPrice@1s" if fast else "@indexPrice"
+        # Binance removed the <pair>@indexPrice@1s variant (2026-06-30); only the
+        # 1000ms <pair>@indexPrice stream remains, so `fast` no longer has any effect.
+        stream_name = "@indexPrice"
         return self._get_futures_socket(
             symbol.lower() + stream_name, futures_type=FuturesType.COIN_M
         )
@@ -849,6 +903,156 @@ class BinanceSocketManager:
         category = "public" if "bookTicker" in channel else "market"
         return self._get_futures_socket(
             channel, futures_type=futures_type, category=category
+        )
+
+    def avg_price_socket(self, symbol: str):
+        """Start a websocket for the average price of a symbol (spot)
+
+        https://developers.binance.com/docs/binance-spot-api-docs/web-socket-streams#average-price
+
+        Stream Name: <symbol>@avgPrice
+
+        :param symbol: required
+        :type symbol: str
+        """
+        return self._get_socket(symbol.lower() + "@avgPrice")
+
+    def symbol_ticker_window_socket(self, symbol: str, window_size: str = "1h"):
+        """Start a websocket for rolling window statistics of a symbol (spot)
+
+        https://developers.binance.com/docs/binance-spot-api-docs/web-socket-streams#individual-symbol-rolling-window-statistics-streams
+
+        Stream Name: <symbol>@ticker_<window_size>
+
+        :param symbol: required
+        :type symbol: str
+        :param window_size: 1h, 4h or 1d, default 1h
+        :type window_size: str
+        """
+        return self._get_socket(f"{symbol.lower()}@ticker_{window_size}")
+
+    def ticker_window_socket(self, window_size: str = "1h"):
+        """Start a websocket for rolling window statistics of all symbols that changed (spot)
+
+        https://developers.binance.com/docs/binance-spot-api-docs/web-socket-streams#all-market-rolling-window-statistics-streams
+
+        Stream Name: !ticker_<window_size>@arr
+
+        :param window_size: 1h, 4h or 1d, default 1h
+        :type window_size: str
+        """
+        return self._get_socket(f"!ticker_{window_size}@arr")
+
+    def futures_force_order_socket(
+        self,
+        symbol: Optional[str] = None,
+        futures_type: FuturesType = FuturesType.USD_M,
+    ):
+        """Start a websocket for liquidation orders (USD-M or COIN-M futures)
+
+        https://developers.binance.com/docs/derivatives/usds-margined-futures/websocket-market-streams/Liquidation-Order-Streams
+
+        Stream Name: <symbol>@forceOrder, or !forceOrder@arr when no symbol is given
+
+        :param symbol: optional - all symbols when omitted
+        :type symbol: str
+        :param futures_type: use USD-M or COIN-M futures default USD-M
+        """
+        path = f"{symbol.lower()}@forceOrder" if symbol else "!forceOrder@arr"
+        return self._get_futures_socket(
+            path, futures_type=futures_type, category="market"
+        )
+
+    def futures_composite_index_socket(self, symbol: str):
+        """Start a websocket for composite index symbol information (USD-M futures)
+
+        https://developers.binance.com/docs/derivatives/usds-margined-futures/websocket-market-streams/Composite-Index-Symbol-Information-Streams
+
+        Stream Name: <symbol>@compositeIndex
+
+        :param symbol: required - composite index symbol, e.g. DEFIUSDT
+        :type symbol: str
+        """
+        return self._get_futures_socket(
+            symbol.lower() + "@compositeIndex",
+            futures_type=FuturesType.USD_M,
+            category="market",
+        )
+
+    def futures_asset_index_socket(self, symbol: Optional[str] = None):
+        """Start a websocket for the multi-assets mode asset index (USD-M futures)
+
+        https://developers.binance.com/docs/derivatives/usds-margined-futures/websocket-market-streams/Multi-Assets-Mode-Asset-Index
+
+        Stream Name: <assetSymbol>@assetIndex, or !assetIndex@arr when no symbol is given
+
+        :param symbol: optional - asset symbol e.g. BTCUSD, all asset symbols when omitted
+        :type symbol: str
+        """
+        path = f"{symbol.lower()}@assetIndex" if symbol else "!assetIndex@arr"
+        return self._get_futures_socket(
+            path, futures_type=FuturesType.USD_M, category="market"
+        )
+
+    def futures_trading_session_socket(self):
+        """Start a websocket for trading session updates of TradFi underlyings (USD-M futures)
+
+        https://developers.binance.com/docs/derivatives/usds-margined-futures/websocket-market-streams/Trading-Session-Stream
+
+        Stream Name: tradingSession
+
+        Message Format
+
+        .. code-block:: python
+
+            {
+                "e": "KR_EquityUpdate",  # event type
+                "E": 1796813572291,      # event time
+                "t": 1796797200000,      # session start time
+                "T": 1796860800000,      # session end time
+                "S": "NO_TRADING"        # session type
+            }
+        """
+        return self._get_futures_socket(
+            "tradingSession", futures_type=FuturesType.USD_M, category="market"
+        )
+
+    def futures_coin_index_price_kline_socket(
+        self, pair: str, interval=AsyncClient.KLINE_INTERVAL_1MINUTE
+    ):
+        """Start a websocket for index price klines of a pair (COIN-M futures)
+
+        https://developers.binance.com/docs/derivatives/coin-margined-futures/websocket-market-streams/Index-Kline-Candlestick-Streams
+
+        Stream Name: <pair>@indexPriceKline_<interval>
+
+        :param pair: required - e.g. BTCUSD
+        :type pair: str
+        :param interval: Kline interval, default KLINE_INTERVAL_1MINUTE
+        :type interval: str
+        """
+        return self._get_futures_socket(
+            f"{pair.lower()}@indexPriceKline_{interval}",
+            futures_type=FuturesType.COIN_M,
+        )
+
+    def futures_coin_mark_price_kline_socket(
+        self, symbol: str, interval=AsyncClient.KLINE_INTERVAL_1MINUTE
+    ):
+        """Start a websocket for mark price klines of a symbol (COIN-M futures)
+
+        https://developers.binance.com/docs/derivatives/coin-margined-futures/websocket-market-streams/Mark-Price-Kline-Candlestick-Streams
+
+        Stream Name: <symbol>@markPriceKline_<interval>
+
+        :param symbol: required - e.g. BTCUSD_PERP
+        :type symbol: str
+        :param interval: Kline interval, default KLINE_INTERVAL_1MINUTE
+        :type interval: str
+        """
+        return self._get_futures_socket(
+            f"{symbol.lower()}@markPriceKline_{interval}",
+            futures_type=FuturesType.COIN_M,
         )
 
     def symbol_book_ticker_socket(self, symbol: str):
@@ -1497,6 +1701,24 @@ class ThreadedWebsocketManager(ThreadedApiManager):
             },
         )
 
+    def start_block_trade_socket(self, callback: Callable, symbol: str) -> str:
+        return self._start_async_socket(
+            callback=callback,
+            socket_name="block_trade_socket",
+            params={
+                "symbol": symbol,
+            },
+        )
+
+    def start_reference_price_socket(self, callback: Callable, symbol: str) -> str:
+        return self._start_async_socket(
+            callback=callback,
+            socket_name="reference_price_socket",
+            params={
+                "symbol": symbol,
+            },
+        )
+
     def start_aggtrade_socket(self, callback: Callable, symbol: str) -> str:
         return self._start_async_socket(
             callback=callback,
@@ -1609,6 +1831,87 @@ class ThreadedWebsocketManager(ThreadedApiManager):
             callback=callback,
             socket_name="all_ticker_futures_socket",
             params={"futures_type": futures_type},
+        )
+
+    def start_avg_price_socket(
+        self, callback: Callable, symbol: str
+    ) -> str:
+        return self._start_async_socket(
+            callback=callback,
+            socket_name="avg_price_socket",
+            params={"symbol": symbol},
+        )
+
+    def start_symbol_ticker_window_socket(
+        self, callback: Callable, symbol: str, window_size: str = "1h"
+    ) -> str:
+        return self._start_async_socket(
+            callback=callback,
+            socket_name="symbol_ticker_window_socket",
+            params={"symbol": symbol, "window_size": window_size},
+        )
+
+    def start_ticker_window_socket(
+        self, callback: Callable, window_size: str = "1h"
+    ) -> str:
+        return self._start_async_socket(
+            callback=callback,
+            socket_name="ticker_window_socket",
+            params={"window_size": window_size},
+        )
+
+    def start_futures_force_order_socket(
+        self, callback: Callable, symbol: Optional[str] = None, futures_type: FuturesType = FuturesType.USD_M
+    ) -> str:
+        return self._start_async_socket(
+            callback=callback,
+            socket_name="futures_force_order_socket",
+            params={"symbol": symbol, "futures_type": futures_type},
+        )
+
+    def start_futures_composite_index_socket(
+        self, callback: Callable, symbol: str
+    ) -> str:
+        return self._start_async_socket(
+            callback=callback,
+            socket_name="futures_composite_index_socket",
+            params={"symbol": symbol},
+        )
+
+    def start_futures_asset_index_socket(
+        self, callback: Callable, symbol: Optional[str] = None
+    ) -> str:
+        return self._start_async_socket(
+            callback=callback,
+            socket_name="futures_asset_index_socket",
+            params={"symbol": symbol},
+        )
+
+    def start_futures_trading_session_socket(
+        self, callback: Callable
+    ) -> str:
+        return self._start_async_socket(
+            callback=callback,
+            socket_name="futures_trading_session_socket",
+            params={},
+        )
+
+    def start_futures_coin_index_price_kline_socket(
+        self, callback: Callable, pair: str, interval=AsyncClient.KLINE_INTERVAL_1MINUTE
+    ) -> str:
+        return self._start_async_socket(
+            callback=callback,
+            socket_name="futures_coin_index_price_kline_socket",
+            params={"pair": pair, "interval": interval},
+        )
+
+    def start_futures_coin_mark_price_kline_socket(
+        self, callback: Callable, symbol: str, interval=AsyncClient.KLINE_INTERVAL_1MINUTE
+    ) -> str:
+        return self._start_async_socket(
+            callback=callback,
+            socket_name="futures_coin_mark_price_kline_socket",
+            params={"symbol": symbol, "interval": interval},
         )
 
     def start_symbol_book_ticker_socket(self, callback: Callable, symbol: str) -> str:

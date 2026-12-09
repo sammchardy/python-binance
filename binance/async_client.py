@@ -2744,6 +2744,172 @@ class AsyncClient(BaseClient):
 
     futures_coin_get_order.__doc__ = Client.futures_coin_get_order.__doc__
 
+    async def futures_coin_countdown_cancel_all(self, **params):
+        return await self._request_futures_coin_api(
+            "post", "countdownCancelAll", True, data=params
+        )
+
+    futures_coin_countdown_cancel_all.__doc__ = Client.futures_coin_countdown_cancel_all.__doc__
+
+    async def futures_coin_create_algo_order(self, **params):
+        if "clientAlgoId" not in params:
+            params["clientAlgoId"] = self.CONTRACT_ORDER_PREFIX + self.uuid22()
+        if "algoType" not in params:
+            params["algoType"] = "CONDITIONAL"
+        return await self._request_futures_coin_api("post", "algoOrder", True, data=params)
+
+    futures_coin_create_algo_order.__doc__ = Client.futures_coin_create_algo_order.__doc__
+
+    async def futures_coin_cancel_algo_order(self, **params):
+        return await self._request_futures_coin_api("delete", "algoOrder", True, data=params)
+
+    futures_coin_cancel_algo_order.__doc__ = Client.futures_coin_cancel_algo_order.__doc__
+
+    async def futures_coin_cancel_all_algo_open_orders(self, **params):
+        return await self._request_futures_coin_api("delete", "algoOpenOrders", True, data=params)
+
+    futures_coin_cancel_all_algo_open_orders.__doc__ = Client.futures_coin_cancel_all_algo_open_orders.__doc__
+
+    async def futures_coin_get_algo_order(self, **params):
+        return await self._request_futures_coin_api("get", "algoOrder", True, data=params)
+
+    futures_coin_get_algo_order.__doc__ = Client.futures_coin_get_algo_order.__doc__
+
+    async def futures_coin_get_open_algo_orders(self, **params):
+        return await self._request_futures_coin_api("get", "openAlgoOrders", True, data=params)
+
+    futures_coin_get_open_algo_orders.__doc__ = Client.futures_coin_get_open_algo_orders.__doc__
+
+    async def futures_coin_get_all_algo_orders(self, **params):
+        return await self._request_futures_coin_api("get", "allAlgoOrders", True, data=params)
+
+    futures_coin_get_all_algo_orders.__doc__ = Client.futures_coin_get_all_algo_orders.__doc__
+
+    async def futures_v3_get_account(self, **params):
+        return await self._request_futures_api("get", "account", True, 3, data=params)
+
+    futures_v3_get_account.__doc__ = Client.futures_v3_get_account.__doc__
+
+    async def futures_basis(self, **params):
+        return await self._request_futures_data_api("get", "basis", data=params)
+
+    futures_basis.__doc__ = Client.futures_basis.__doc__
+
+    async def futures_coin_basis(self, **params):
+        return await self._request_futures_coin_data_api("get", "basis", data=params)
+
+    futures_coin_basis.__doc__ = Client.futures_coin_basis.__doc__
+
+    async def futures_coin_get_open_order(self, **params):
+        return await self._request_futures_coin_api(
+            "get", "openOrder", signed=True, data=params
+        )
+
+    futures_coin_get_open_order.__doc__ = Client.futures_coin_get_open_order.__doc__
+
+    async def futures_coin_global_longshort_ratio(self, **params):
+        return await self._request_futures_coin_data_api(
+            "get", "globalLongShortAccountRatio", data=params
+        )
+
+    futures_coin_global_longshort_ratio.__doc__ = Client.futures_coin_global_longshort_ratio.__doc__
+
+    async def futures_coin_modify_order(self, **params):
+        return await self._request_futures_coin_api("put", "order", True, data=params)
+
+    futures_coin_modify_order.__doc__ = Client.futures_coin_modify_order.__doc__
+
+    async def futures_coin_taker_buy_sell_volume(self, **params):
+        return await self._request_futures_coin_data_api(
+            "get", "takerBuySellVol", data=params
+        )
+
+    futures_coin_taker_buy_sell_volume.__doc__ = Client.futures_coin_taker_buy_sell_volume.__doc__
+
+    async def futures_coin_top_longshort_account_ratio(self, **params):
+        return await self._request_futures_coin_data_api(
+            "get", "topLongShortAccountRatio", data=params
+        )
+
+    futures_coin_top_longshort_account_ratio.__doc__ = Client.futures_coin_top_longshort_account_ratio.__doc__
+
+    async def futures_coin_top_longshort_position_ratio(self, **params):
+        return await self._request_futures_coin_data_api(
+            "get", "topLongShortPositionRatio", data=params
+        )
+
+    futures_coin_top_longshort_position_ratio.__doc__ = Client.futures_coin_top_longshort_position_ratio.__doc__
+
+    async def futures_delivery_price(self, **params):
+        return await self._request_futures_data_api("get", "delivery-price", data=params)
+
+    futures_delivery_price.__doc__ = Client.futures_delivery_price.__doc__
+
+    async def futures_historical_mark_price_klines(
+        self, symbol: str, interval: str, start_str, end_str=None, limit=None
+    ):
+        return await self._historical_klines(
+            symbol,
+            interval,
+            start_str,
+            end_str=end_str,
+            limit=limit,
+            klines_type=HistoricalKlinesType.FUTURES_MARK_PRICE,
+        )
+
+    futures_historical_mark_price_klines.__doc__ = Client.futures_historical_mark_price_klines.__doc__
+
+    async def futures_insurance_fund_balance_snapshot(self, **params):
+        return await self._request_futures_api("get", "insuranceBalance", data=params)
+
+    futures_insurance_fund_balance_snapshot.__doc__ = Client.futures_insurance_fund_balance_snapshot.__doc__
+
+    async def get_isolated_margin_tranfer_history(self, **params):
+        return await self._request_margin_api(
+            "get", "margin/isolated/transfer", signed=True, data=params
+        )
+
+    get_isolated_margin_tranfer_history.__doc__ = Client.get_isolated_margin_tranfer_history.__doc__
+
+    async def margin_v1_get_margin_delist_schedule(self, **params):
+        return await self._request_margin_api(
+            "get", "margin/delist-schedule", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_margin_delist_schedule.__doc__ = Client.margin_v1_get_margin_delist_schedule.__doc__
+
+    async def options_exercise_record(self, **params):
+        return await self._request_options_api(
+            "get", "exerciseRecord", signed=True, data=params
+        )
+
+    options_exercise_record.__doc__ = Client.options_exercise_record.__doc__
+
+    async def options_get_bill(self, **params):
+        return await self._request_options_api("get", "bill", signed=True, data=params)
+
+    options_get_bill.__doc__ = Client.options_get_bill.__doc__
+
+    async def options_get_market_maker_protection_config(self, **params):
+        return await self._request_options_api("get", "mmp", signed=True, data=params)
+
+    options_get_market_maker_protection_config.__doc__ = Client.options_get_market_maker_protection_config.__doc__
+
+    async def options_open_interest(self, **params):
+        return await self._request_options_api("get", "openInterest", data=params)
+
+    options_open_interest.__doc__ = Client.options_open_interest.__doc__
+
+    async def options_post_market_maker_protection_config(self, **params):
+        return await self._request_options_api("post", "mmpSet", signed=True, data=params)
+
+    options_post_market_maker_protection_config.__doc__ = Client.options_post_market_maker_protection_config.__doc__
+
+    async def options_reset_market_maker_protection_config(self, **params):
+        return await self._request_options_api("post", "mmpReset", signed=True, data=params)
+
+    options_reset_market_maker_protection_config.__doc__ = Client.options_reset_market_maker_protection_config.__doc__
+
     async def futures_coin_get_open_orders(self, **params):
         return await self._request_futures_coin_api(
             "get", "openOrders", True, data=params
@@ -3037,7 +3203,7 @@ class AsyncClient(BaseClient):
     options_positions.__doc__ = Client.options_positions.__doc__
 
     async def options_bill(self, **params):
-        return await self._request_options_api("post", "bill", signed=True, data=params)
+        return await self._request_options_api("get", "bill", signed=True, data=params)
 
     options_bill.__doc__ = Client.options_bill.__doc__
 
@@ -3253,6 +3419,13 @@ class AsyncClient(BaseClient):
         )
 
     papi_change_um_position_side_dual.__doc__ = Client.papi_change_um_position_side_dual.__doc__
+
+    async def papi_change_cm_position_side_dual(self, **params):
+        return await self._request_papi_api(
+            "post", "cm/positionSide/dual", signed=True, data=params
+        )
+
+    papi_change_cm_position_side_dual.__doc__ = Client.papi_change_cm_position_side_dual.__doc__
 
     async def papi_get_um_position_side_dual(self, **params):
         return await self._request_papi_api(
@@ -4559,6 +4732,56 @@ class AsyncClient(BaseClient):
 
     ws_get_exchange_info.__doc__ = Client.ws_get_exchange_info.__doc__
 
+    async def ws_get_execution_rules(self, **params):
+        return await self._ws_api_request("executionRules", False, params)
+
+    ws_get_execution_rules.__doc__ = Client.ws_get_execution_rules.__doc__
+
+    async def ws_get_reference_price(self, **params):
+        return await self._ws_api_request("referencePrice", False, params)
+
+    ws_get_reference_price.__doc__ = Client.ws_get_reference_price.__doc__
+
+    async def ws_get_reference_price_calculation(self, **params):
+        return await self._ws_api_request("referencePrice.calculation", False, params)
+
+    ws_get_reference_price_calculation.__doc__ = Client.ws_get_reference_price_calculation.__doc__
+
+    async def ws_get_historical_block_trades(self, **params):
+        return await self._ws_api_request("blockTrades.historical", False, params)
+
+    ws_get_historical_block_trades.__doc__ = Client.ws_get_historical_block_trades.__doc__
+
+    async def ws_get_my_filters(self, **params):
+        return await self._ws_api_request("myFilters", True, params)
+
+    ws_get_my_filters.__doc__ = Client.ws_get_my_filters.__doc__
+
+    async def ws_get_order_amendments(self, **params):
+        return await self._ws_api_request("order.amendments", True, params)
+
+    ws_get_order_amendments.__doc__ = Client.ws_get_order_amendments.__doc__
+
+    async def ws_get_all_order_lists(self, **params):
+        return await self._ws_api_request("allOrderLists", True, params)
+
+    ws_get_all_order_lists.__doc__ = Client.ws_get_all_order_lists.__doc__
+
+    async def ws_order_amend_keep_priority(self, **params):
+        return await self._ws_api_request("order.amend.keepPriority", True, params)
+
+    ws_order_amend_keep_priority.__doc__ = Client.ws_order_amend_keep_priority.__doc__
+
+    async def ws_create_opo_order(self, **params):
+        return await self._ws_api_request("orderList.place.opo", True, params)
+
+    ws_create_opo_order.__doc__ = Client.ws_create_opo_order.__doc__
+
+    async def ws_create_opoco_order(self, **params):
+        return await self._ws_api_request("orderList.place.opoco", True, params)
+
+    ws_create_opoco_order.__doc__ = Client.ws_create_opoco_order.__doc__
+
     ####################################################
     # FUTURES WS API Endpoints
     ####################################################
@@ -4698,6 +4921,60 @@ class AsyncClient(BaseClient):
         return await self._ws_futures_api_request("algoOrder.cancel", True, params)
 
     ws_futures_cancel_algo_order.__doc__ = Client.ws_futures_cancel_algo_order.__doc__
+
+    ####################################################
+    # WS COIN-M Futures Endpoints
+    ####################################################
+    async def ws_futures_coin_create_order(self, **params):
+        if "newClientOrderId" not in params:
+            params["newClientOrderId"] = self.CONTRACT_ORDER_PREFIX + self.uuid22()
+        return await self._ws_futures_coin_api_request("order.place", True, params)
+
+    ws_futures_coin_create_order.__doc__ = Client.ws_futures_coin_create_order.__doc__
+
+    async def ws_futures_coin_edit_order(self, **params):
+        return await self._ws_futures_coin_api_request("order.modify", True, params)
+
+    ws_futures_coin_edit_order.__doc__ = Client.ws_futures_coin_edit_order.__doc__
+
+    async def ws_futures_coin_cancel_order(self, **params):
+        return await self._ws_futures_coin_api_request("order.cancel", True, params)
+
+    ws_futures_coin_cancel_order.__doc__ = Client.ws_futures_coin_cancel_order.__doc__
+
+    async def ws_futures_coin_get_order(self, **params):
+        return await self._ws_futures_coin_api_request("order.status", True, params)
+
+    ws_futures_coin_get_order.__doc__ = Client.ws_futures_coin_get_order.__doc__
+
+    async def ws_futures_coin_create_algo_order(self, **params):
+        if "clientAlgoId" not in params:
+            params["clientAlgoId"] = self.CONTRACT_ORDER_PREFIX + self.uuid22()
+        if "algoType" not in params:
+            params["algoType"] = "CONDITIONAL"
+        return await self._ws_futures_coin_api_request("algoOrder.place", True, params)
+
+    ws_futures_coin_create_algo_order.__doc__ = Client.ws_futures_coin_create_algo_order.__doc__
+
+    async def ws_futures_coin_cancel_algo_order(self, **params):
+        return await self._ws_futures_coin_api_request("algoOrder.cancel", True, params)
+
+    ws_futures_coin_cancel_algo_order.__doc__ = Client.ws_futures_coin_cancel_algo_order.__doc__
+
+    async def ws_futures_coin_account_position(self, **params):
+        return await self._ws_futures_coin_api_request("account.position", True, params)
+
+    ws_futures_coin_account_position.__doc__ = Client.ws_futures_coin_account_position.__doc__
+
+    async def ws_futures_coin_account_balance(self, **params):
+        return await self._ws_futures_coin_api_request("account.balance", True, params)
+
+    ws_futures_coin_account_balance.__doc__ = Client.ws_futures_coin_account_balance.__doc__
+
+    async def ws_futures_coin_account_status(self, **params):
+        return await self._ws_futures_coin_api_request("account.status", True, params)
+
+    ws_futures_coin_account_status.__doc__ = Client.ws_futures_coin_account_status.__doc__
 
     ####################################################
     # Gift Card API Endpoints
@@ -6176,4 +6453,395 @@ class AsyncClient(BaseClient):
         return await self._request_futures_api("get", "convert/orderStatus", signed=True, data=params, version=1)
         
     futures_v1_get_convert_order_status.__doc__ = Client.futures_v1_get_convert_order_status.__doc__
-            
+
+    async def papi_v1_get_cm_order_asyn(self, **params):
+        return await self._request_papi_api(
+            "get", "cm/order/asyn", signed=True, data=params, version=1
+        )
+
+    papi_v1_get_cm_order_asyn.__doc__ = Client.papi_v1_get_cm_order_asyn.__doc__
+
+    async def papi_v1_get_cm_order_asyn_id(self, **params):
+        return await self._request_papi_api(
+            "get", "cm/order/asyn/id", signed=True, data=params, version=1
+        )
+
+    papi_v1_get_cm_order_asyn_id.__doc__ = Client.papi_v1_get_cm_order_asyn_id.__doc__
+
+    async def papi_v1_get_cm_trade_asyn(self, **params):
+        return await self._request_papi_api(
+            "get", "cm/trade/asyn", signed=True, data=params, version=1
+        )
+
+    papi_v1_get_cm_trade_asyn.__doc__ = Client.papi_v1_get_cm_trade_asyn.__doc__
+
+    async def papi_v1_get_cm_trade_asyn_id(self, **params):
+        return await self._request_papi_api(
+            "get", "cm/trade/asyn/id", signed=True, data=params, version=1
+        )
+
+    papi_v1_get_cm_trade_asyn_id.__doc__ = Client.papi_v1_get_cm_trade_asyn_id.__doc__
+
+    async def papi_v1_get_cm_income_asyn(self, **params):
+        return await self._request_papi_api(
+            "get", "cm/income/asyn", signed=True, data=params, version=1
+        )
+
+    papi_v1_get_cm_income_asyn.__doc__ = Client.papi_v1_get_cm_income_asyn.__doc__
+
+    async def papi_v1_get_cm_income_asyn_id(self, **params):
+        return await self._request_papi_api(
+            "get", "cm/income/asyn/id", signed=True, data=params, version=1
+        )
+
+    papi_v1_get_cm_income_asyn_id.__doc__ = Client.papi_v1_get_cm_income_asyn_id.__doc__
+
+    async def papi_v1_post_um_algo_order(self, **params):
+        return await self._request_papi_api(
+            "post", "um/algo/order", signed=True, data=params, version=1
+        )
+
+    papi_v1_post_um_algo_order.__doc__ = Client.papi_v1_post_um_algo_order.__doc__
+
+    async def papi_v1_delete_um_algo_order(self, **params):
+        return await self._request_papi_api(
+            "delete", "um/algo/order", signed=True, data=params, version=1
+        )
+
+    papi_v1_delete_um_algo_order.__doc__ = Client.papi_v1_delete_um_algo_order.__doc__
+
+    async def papi_v1_delete_um_algo_all_open_orders(self, **params):
+        return await self._request_papi_api(
+            "delete", "um/algo/allOpenOrders", signed=True, data=params, version=1
+        )
+
+    papi_v1_delete_um_algo_all_open_orders.__doc__ = Client.papi_v1_delete_um_algo_all_open_orders.__doc__
+
+    async def papi_v1_get_um_algo_algo_order(self, **params):
+        return await self._request_papi_api(
+            "get", "um/algo/algoOrder", signed=True, data=params, version=1
+        )
+
+    papi_v1_get_um_algo_algo_order.__doc__ = Client.papi_v1_get_um_algo_algo_order.__doc__
+
+    async def papi_v1_get_um_algo_open_algo_orders(self, **params):
+        return await self._request_papi_api(
+            "get", "um/algo/openAlgoOrders", signed=True, data=params, version=1
+        )
+
+    papi_v1_get_um_algo_open_algo_orders.__doc__ = Client.papi_v1_get_um_algo_open_algo_orders.__doc__
+
+    async def papi_v1_get_um_algo_all_algo_orders(self, **params):
+        return await self._request_papi_api(
+            "get", "um/algo/allAlgoOrders", signed=True, data=params, version=1
+        )
+
+    papi_v1_get_um_algo_all_algo_orders.__doc__ = Client.papi_v1_get_um_algo_all_algo_orders.__doc__
+
+    async def margin_v1_post_portfolio_asset_collection(self, **params):
+        return await self._request_margin_api(
+            "post", "portfolio/asset-collection", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_portfolio_asset_collection.__doc__ = Client.margin_v1_post_portfolio_asset_collection.__doc__
+
+    async def futures_v1_get_trading_schedule(self, **params):
+        return await self._request_futures_api(
+            "get", "tradingSchedule", signed=False, data=params, version=1
+        )
+
+    futures_v1_get_trading_schedule.__doc__ = Client.futures_v1_get_trading_schedule.__doc__
+
+    async def options_v1_post_stock_contract(self, **params):
+        return await self._request_options_api(
+            "post", "stock/contract", signed=True, data=params
+        )
+
+    options_v1_post_stock_contract.__doc__ = Client.options_v1_post_stock_contract.__doc__
+
+    async def margin_v1_post_portfolio_margin_call_level(self, **params):
+        return await self._request_margin_api(
+            "post", "portfolio/margin-call-level", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_portfolio_margin_call_level.__doc__ = Client.margin_v1_post_portfolio_margin_call_level.__doc__
+
+    async def margin_v1_get_portfolio_margin_call_level(self, **params):
+        return await self._request_margin_api(
+            "get", "portfolio/margin-call-level", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_portfolio_margin_call_level.__doc__ = Client.margin_v1_get_portfolio_margin_call_level.__doc__
+
+    async def margin_v1_delete_portfolio_margin_call_level(self, **params):
+        return await self._request_margin_api(
+            "delete", "portfolio/margin-call-level", signed=True, data=params, version=1
+        )
+
+    margin_v1_delete_portfolio_margin_call_level.__doc__ = Client.margin_v1_delete_portfolio_margin_call_level.__doc__
+
+    async def papi_v1_post_um_stock_contract(self, **params):
+        return await self._request_papi_api(
+            "post", "um/stock/contract", signed=True, data=params, version=1
+        )
+
+    papi_v1_post_um_stock_contract.__doc__ = Client.papi_v1_post_um_stock_contract.__doc__
+
+    async def margin_v1_post_portfolio_delta_mode(self, **params):
+        return await self._request_margin_api(
+            "post", "portfolio/delta-mode", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_portfolio_delta_mode.__doc__ = Client.margin_v1_post_portfolio_delta_mode.__doc__
+
+    async def margin_v1_get_portfolio_delta_mode(self, **params):
+        return await self._request_margin_api(
+            "get", "portfolio/delta-mode", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_portfolio_delta_mode.__doc__ = Client.margin_v1_get_portfolio_delta_mode.__doc__
+
+    async def options_v1_get_commission(self, **params):
+        return await self._request_options_api(
+            "get", "commission", signed=True, data=params
+        )
+
+    options_v1_get_commission.__doc__ = Client.options_v1_get_commission.__doc__
+
+    async def margin_v2_post_margin_listen_key(self, **params):
+        return await self._request_margin_api(
+            "post", "margin/listen-key", signed=True, data=params, version=2
+        )
+
+    margin_v2_post_margin_listen_key.__doc__ = Client.margin_v2_post_margin_listen_key.__doc__
+
+    async def margin_v2_put_margin_listen_key(self, **params):
+        return await self._request_margin_api(
+            "put", "margin/listen-key", signed=True, data=params, version=2
+        )
+
+    margin_v2_put_margin_listen_key.__doc__ = Client.margin_v2_put_margin_listen_key.__doc__
+
+    async def margin_v2_delete_margin_listen_key(self, **params):
+        return await self._request_margin_api(
+            "delete", "margin/listen-key", signed=True, data=params, version=2
+        )
+
+    margin_v2_delete_margin_listen_key.__doc__ = Client.margin_v2_delete_margin_listen_key.__doc__
+
+    async def margin_v1_get_margin_oto_open_order_list(self, **params):
+        return await self._request_margin_api(
+            "get", "margin/oto/openOrderList", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_margin_oto_open_order_list.__doc__ = Client.margin_v1_get_margin_oto_open_order_list.__doc__
+
+    async def margin_v1_post_margin_order_otoco(self, **params):
+        return await self._request_margin_api(
+            "post", "margin/order/otoco", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_margin_order_otoco.__doc__ = Client.margin_v1_post_margin_order_otoco.__doc__
+
+    async def margin_v1_post_margin_order_oto(self, **params):
+        return await self._request_margin_api(
+            "post", "margin/order/oto", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_margin_order_oto.__doc__ = Client.margin_v1_post_margin_order_oto.__doc__
+
+    async def margin_v1_get_margin_liquidation_loan(self, **params):
+        return await self._request_margin_api(
+            "get", "margin/liquidation-loan", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_margin_liquidation_loan.__doc__ = Client.margin_v1_get_margin_liquidation_loan.__doc__
+
+    async def margin_v1_post_margin_liquidation_loan_repay(self, **params):
+        return await self._request_margin_api(
+            "post", "margin/liquidation-loan/repay", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_margin_liquidation_loan_repay.__doc__ = Client.margin_v1_post_margin_liquidation_loan_repay.__doc__
+
+    async def margin_v1_get_margin_liquidation_loan_repay_history(self, **params):
+        return await self._request_margin_api(
+            "get", "margin/liquidation-loan/repay-history", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_margin_liquidation_loan_repay_history.__doc__ = Client.margin_v1_get_margin_liquidation_loan_repay_history.__doc__
+
+    async def margin_v1_post_margin_exit_special_key_mode(self, **params):
+        return await self._request_margin_api(
+            "post", "margin/exit-special-key-mode", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_margin_exit_special_key_mode.__doc__ = Client.margin_v1_post_margin_exit_special_key_mode.__doc__
+
+    async def margin_v1_get_localentity_country_list(self, **params):
+        return await self._request_margin_api(
+            "get", "localentity/country/list", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_localentity_country_list.__doc__ = Client.margin_v1_get_localentity_country_list.__doc__
+
+    async def margin_v1_get_localentity_region_list(self, **params):
+        return await self._request_margin_api(
+            "get", "localentity/region/list", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_localentity_region_list.__doc__ = Client.margin_v1_get_localentity_region_list.__doc__
+
+    async def margin_v1_get_spot_asset_tags(self, **params):
+        return await self._request_margin_api(
+            "get", "spot/asset/tags", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_spot_asset_tags.__doc__ = Client.margin_v1_get_spot_asset_tags.__doc__
+
+    async def margin_v1_post_asset_dust_convert_query_convertible_assets(self, **params):
+        return await self._request_margin_api(
+            "post", "asset/dust-convert/query-convertible-assets", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_asset_dust_convert_query_convertible_assets.__doc__ = Client.margin_v1_post_asset_dust_convert_query_convertible_assets.__doc__
+
+    async def margin_v1_get_earn_arena_activities(self, **params):
+        return await self._request_margin_api(
+            "get", "earn/arena/activities", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_earn_arena_activities.__doc__ = Client.margin_v1_get_earn_arena_activities.__doc__
+
+    async def margin_v1_get_bfusd_quota(self, **params):
+        return await self._request_margin_api(
+            "get", "bfusd/quota", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_bfusd_quota.__doc__ = Client.margin_v1_get_bfusd_quota.__doc__
+
+    async def margin_v1_post_algo_spot_new_order_vp(self, **params):
+        return await self._request_margin_api(
+            "post", "algo/spot/newOrderVp", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_algo_spot_new_order_vp.__doc__ = Client.margin_v1_post_algo_spot_new_order_vp.__doc__
+
+    async def margin_v1_delete_algo_futures_order(self, **params):
+        return await self._request_margin_api(
+            "delete", "algo/futures/order", signed=True, data=params, version=1
+        )
+
+    margin_v1_delete_algo_futures_order.__doc__ = Client.margin_v1_delete_algo_futures_order.__doc__
+
+    async def margin_v1_post_sub_account_futures_move_position(self, **params):
+        return await self._request_margin_api(
+            "post", "sub-account/futures/move-position", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_sub_account_futures_move_position.__doc__ = Client.margin_v1_post_sub_account_futures_move_position.__doc__
+
+    async def margin_v1_get_sub_account_futures_move_position(self, **params):
+        return await self._request_margin_api(
+            "get", "sub-account/futures/move-position", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_sub_account_futures_move_position.__doc__ = Client.margin_v1_get_sub_account_futures_move_position.__doc__
+
+    async def margin_v1_post_sub_account_sub_account_api(self, **params):
+        return await self._request_margin_api(
+            "post", "sub-account/subAccountApi", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_sub_account_sub_account_api.__doc__ = Client.margin_v1_post_sub_account_sub_account_api.__doc__
+
+    async def margin_v1_post_sub_account_sub_account_api_permission(self, **params):
+        return await self._request_margin_api(
+            "post", "sub-account/subAccountApiPermission", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_sub_account_sub_account_api_permission.__doc__ = Client.margin_v1_post_sub_account_sub_account_api_permission.__doc__
+
+    async def margin_v1_get_sub_account_sub_account_api(self, **params):
+        return await self._request_margin_api(
+            "get", "sub-account/subAccountApi", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_sub_account_sub_account_api.__doc__ = Client.margin_v1_get_sub_account_sub_account_api.__doc__
+
+    async def margin_v1_delete_sub_account_sub_account_api(self, **params):
+        return await self._request_margin_api(
+            "delete", "sub-account/subAccountApi", signed=True, data=params, version=1
+        )
+
+    margin_v1_delete_sub_account_sub_account_api.__doc__ = Client.margin_v1_delete_sub_account_sub_account_api.__doc__
+
+    async def margin_v2_post_sub_account_sub_account_api(self, **params):
+        return await self._request_margin_api(
+            "post", "sub-account/subAccountApi", signed=True, data=params, version=2
+        )
+
+    margin_v2_post_sub_account_sub_account_api.__doc__ = Client.margin_v2_post_sub_account_sub_account_api.__doc__
+
+    async def v3_get_execution_rules(self, **params):
+        return await self._request_api(
+            "get", "executionRules", signed=False, data=params, version="v3"
+        )
+
+    v3_get_execution_rules.__doc__ = Client.v3_get_execution_rules.__doc__
+
+    async def v3_get_historical_block_trades(self, **params):
+        return await self._request_api(
+            "get", "historicalBlockTrades", signed=False, data=params, version="v3"
+        )
+
+    v3_get_historical_block_trades.__doc__ = Client.v3_get_historical_block_trades.__doc__
+
+    async def v3_get_my_filters(self, **params):
+        return await self._request_api(
+            "get", "myFilters", signed=True, data=params, version="v3"
+        )
+
+    v3_get_my_filters.__doc__ = Client.v3_get_my_filters.__doc__
+
+    async def v3_get_order_amendments(self, **params):
+        return await self._request_api(
+            "get", "order/amendments", signed=True, data=params, version="v3"
+        )
+
+    v3_get_order_amendments.__doc__ = Client.v3_get_order_amendments.__doc__
+
+    async def v3_get_reference_price(self, **params):
+        return await self._request_api(
+            "get", "referencePrice", signed=False, data=params, version="v3"
+        )
+
+    v3_get_reference_price.__doc__ = Client.v3_get_reference_price.__doc__
+
+    async def v3_get_reference_price_calculation(self, **params):
+        return await self._request_api(
+            "get", "referencePrice/calculation", signed=False, data=params, version="v3"
+        )
+
+    v3_get_reference_price_calculation.__doc__ = Client.v3_get_reference_price_calculation.__doc__
+
+    async def v3_post_order_list_opo(self, **params):
+        return await self._request_api(
+            "post", "orderList/opo", signed=True, data=params, version="v3"
+        )
+
+    v3_post_order_list_opo.__doc__ = Client.v3_post_order_list_opo.__doc__
+
+    async def v3_post_order_list_opoco(self, **params):
+        return await self._request_api(
+            "post", "orderList/opoco", signed=True, data=params, version="v3"
+        )
+
+    v3_post_order_list_opoco.__doc__ = Client.v3_post_order_list_opoco.__doc__
+
+    async def v3_put_order_amend_keep_priority(self, **params):
+        return await self._request_api(
+            "put", "order/amend/keepPriority", signed=True, data=params, version="v3"
+        )
+
+    v3_put_order_amend_keep_priority.__doc__ = Client.v3_put_order_amend_keep_priority.__doc__

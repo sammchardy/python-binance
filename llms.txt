@@ -1,6 +1,6 @@
 # python-binance
 
-> Unofficial Python SDK for the Binance cryptocurrency exchange. Covers Spot, Margin, Futures (USD-M & Coin-M), Options, Portfolio Margin, and WebSocket APIs with 797+ methods across sync and async clients.
+> Unofficial Python SDK for the Binance cryptocurrency exchange. Covers Spot, Margin, Futures (USD-M & Coin-M), Options, Portfolio Margin, and WebSocket APIs with 879+ methods across sync and async clients.
 
 ## Docs
 
@@ -47,14 +47,14 @@ client = Client(api_key, api_secret, tld="us")
 
 ## Method Categories
 
-- **Spot / General**: 197 methods
-- **Futures USD-M**: 109 methods
-- **Futures Coin-M**: 65 methods
-- **Margin**: 211 methods
-- **Options**: 46 methods
-- **Portfolio Margin**: 103 methods
-- **WebSocket API**: 43 methods
-- **WebSocket Futures**: 15 methods
+- **Spot / General**: 206 methods
+- **Futures USD-M**: 111 methods
+- **Futures Coin-M**: 71 methods
+- **Margin**: 242 methods
+- **Options**: 48 methods
+- **Portfolio Margin**: 116 methods
+- **WebSocket API**: 53 methods
+- **WebSocket Futures**: 24 methods
 - **Gift Card**: 6 methods
 - **Convert**: 2 methods
 
