@@ -851,3 +851,52 @@ def test_download_link_alias():
         assert client.futures_coin_account_order_history_download_link(downloadId="1")
         assert client.futures_coin_accout_order_history_download_link(downloadId="1")
     assert m.call_count == 2
+
+
+def test_coin_futures_user_socket_url():
+    """The COIN-M user socket must follow the client's environment."""
+    from binance.ws.streams import BinanceSocketManager
+
+    for kwargs, host in (
+        ({}, "wss://dstream.binance.com/"),
+        ({"demo": True}, "wss://dstream.binancefuture.com/"),
+        ({"testnet": True}, "wss://dstream.binancefuture.com/"),
+    ):
+        bm = BinanceSocketManager(AsyncClient("api_key", "api_secret", **kwargs))
+        assert bm.coin_futures_user_socket()._url == host
+
+
+def test_user_socket_filter_not_shared():
+    """A filtered user socket must not reuse the cached unfiltered one."""
+    from binance.ws.streams import BinanceSocketManager
+
+    bm = BinanceSocketManager(AsyncClient("api_key", "api_secret"))
+    plain = bm.user_socket()
+    filtered = bm.user_socket(filter={"x": ["TRADE"]})
+    assert plain is not filtered
+    assert plain._user_data_filter is None
+    assert filtered._user_data_filter == {"x": ["TRADE"]}
+    assert bm.user_socket() is plain
+    assert bm.user_socket(filter={"x": ["TRADE"]}) is filtered
+
+
+@pytest.mark.asyncio
+async def test_coin_futures_user_socket_events(demoClientAsync):
+    import asyncio
+
+    from binance.ws.streams import BinanceSocketManager
+
+    c = demoClientAsync
+    events = []
+    async with BinanceSocketManager(c).coin_futures_user_socket() as stream:
+        for side in ("BUY", "SELL"):
+            await c.futures_coin_create_order(
+                symbol=COIN_SYMBOL_ASYNC, side=side, type="MARKET", quantity=1
+            )
+        try:
+            while True:
+                msg = await asyncio.wait_for(stream.recv(), timeout=6)
+                events.append((msg.get("e"), (msg.get("o") or {}).get("X")))
+        except asyncio.TimeoutError:
+            pass
+    assert ("ORDER_TRADE_UPDATE", "FILLED") in events

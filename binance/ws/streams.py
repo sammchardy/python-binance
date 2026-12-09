@@ -1,3 +1,4 @@
+import json
 import asyncio
 import time
 from enum import Enum
@@ -118,6 +119,9 @@ class BinanceSocketManager:
         user_data_filter: Optional[dict] = None,
     ) -> KeepAliveWebsocket:
         conn_id = f"{BinanceSocketType.ACCOUNT}_{path}"
+        if user_data_filter:
+            # a socket is bound to its filter, so filtered sockets get their own key
+            conn_id += "_" + json.dumps(user_data_filter, sort_keys=True)
         if conn_id not in self._conns:
             self._conns[conn_id] = KeepAliveWebsocket(
                 client=self._client,
@@ -1236,7 +1240,12 @@ class BinanceSocketManager:
         Message Format - see Binanace API docs for all types
         """
 
-        return self._get_account_socket("coin_futures", stream_url=self.DSTREAM_URL)
+        stream_url = self.DSTREAM_URL
+        if self.testnet:
+            stream_url = self.DSTREAM_TESTNET_URL
+        elif self.demo:
+            stream_url = self.DSTREAM_DEMO_URL
+        return self._get_account_socket("coin_futures", stream_url=stream_url)
 
     def margin_socket(self):
         """Start a websocket for cross-margin data
