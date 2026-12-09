@@ -15,6 +15,7 @@ class KeepAliveWebsocket(ReconnectingWebsocket):
         is_binary=False,
         exit_coro=None,
         user_timeout=None,
+        user_data_filter=None,
         **kwargs,
     ):
         super().__init__(
@@ -29,6 +30,7 @@ class KeepAliveWebsocket(ReconnectingWebsocket):
         self._client = client
         self._user_timeout = user_timeout or KEEPALIVE_TIMEOUT
         self._timer = None
+        self._user_data_filter = user_data_filter
         self._subscription_id = None
         self._listen_key = None  # Used for non spot stream types
         self._uses_ws_api_subscription = False  # True when using ws_api
@@ -171,6 +173,8 @@ class KeepAliveWebsocket(ReconnectingWebsocket):
         params = {
             "id": str(uuid.uuid4()),
         }
+        if self._user_data_filter:
+            params["filter"] = self._user_data_filter
         response = await self._client._ws_api_request(
             "userDataStream.subscribe.signature", signed=True, params=params
         )

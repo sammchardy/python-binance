@@ -5,6 +5,7 @@ from typing import Dict, Optional, List, Tuple, Union, Any
 
 import asyncio
 import hashlib
+import json
 import hmac
 import logging
 import time
@@ -45,6 +46,9 @@ class BaseClient:
     WS_FUTURES_URL = "wss://ws-fapi.binance.{}/ws-fapi/v1"
     WS_FUTURES_TESTNET_URL = "wss://testnet.binancefuture.com/ws-fapi/v1"
     WS_FUTURES_DEMO_URL = "wss://testnet.binancefuture.com/ws-fapi/v1"
+    WS_FUTURES_COIN_URL = "wss://ws-dapi.binance.{}/ws-dapi/v1"
+    WS_FUTURES_COIN_TESTNET_URL = "wss://testnet.binancefuture.com/ws-dapi/v1"
+    WS_FUTURES_COIN_DEMO_URL = "wss://testnet.binancefuture.com/ws-dapi/v1"
     PUBLIC_API_VERSION = "v3"
     PRIVATE_API_VERSION = "v3"
     MARGIN_API_VERSION = "v1"
@@ -239,6 +243,14 @@ class BaseClient:
         elif demo:
             ws_future_url = self.WS_FUTURES_DEMO_URL
         self.ws_future = WebsocketAPI(url=ws_future_url, tld=tld, https_proxy=https_proxy)
+        ws_future_coin_url = self.WS_FUTURES_COIN_URL.format(tld)
+        if testnet:
+            ws_future_coin_url = self.WS_FUTURES_COIN_TESTNET_URL
+        elif demo:
+            ws_future_coin_url = self.WS_FUTURES_COIN_DEMO_URL
+        self.ws_future_coin = WebsocketAPI(
+            url=ws_future_coin_url, tld=tld, https_proxy=https_proxy
+        )
         self.loop = loop or get_loop()
 
     def _get_headers(self) -> Dict:
@@ -416,8 +428,25 @@ class BaseClient:
                 sig_func = self._rsa_signature
             else:
                 sig_func = self._ed25519_signature
-        query_string = urlencode(data)
-        return sig_func(query_string)
+        # Structured values (e.g. the user data stream `filter`) are signed as
+        # compact JSON with sorted keys and are not url-encoded.
+        parts = []
+        for key, value in data.items():
+            if isinstance(value, (dict, list)):
+                value = json.dumps(value, separators=(",", ":"), sort_keys=True)
+                parts.append(f"{key}={value}")
+            else:
+                parts.append(urlencode({key: value}))
+        return sig_func("&".join(parts))
+
+    @staticmethod
+    def _plain_text_response(exc):
+        """Some endpoints (e.g. signing the TradFi agreement) answer with the plain
+        text ``SUCCESS`` instead of JSON. Turn that into a dict, re-raise otherwise."""
+        text = str(getattr(exc, "message", "")).replace("Invalid Response:", "").strip()
+        if text.upper() == "SUCCESS":
+            return {"msg": text}
+        raise exc
 
     async def _ws_futures_api_request(self, method: str, signed: bool, params: dict):
         """Send request and wait for response"""
@@ -435,6 +464,28 @@ class BaseClient:
         self.loop = get_loop()
         return self.loop.run_until_complete(
             self._ws_futures_api_request(method, signed, params)
+        )
+
+    async def _ws_futures_coin_api_request(
+        self, method: str, signed: bool, params: dict
+    ):
+        """Send request to the COIN-M futures WS API and wait for response"""
+        id = params.pop("id", self.uuid22())
+        payload = {
+            "id": id,
+            "method": method,
+            "params": params,
+        }
+        if signed:
+            payload["params"] = self._sign_ws_params(params, self._generate_signature)
+        return await self.ws_future_coin.request(id, payload)
+
+    def _ws_futures_coin_api_request_sync(
+        self, method: str, signed: bool, params: dict
+    ):
+        self.loop = get_loop()
+        return self.loop.run_until_complete(
+            self._ws_futures_coin_api_request(method, signed, params)
         )
 
     async def _make_sync(self, method):

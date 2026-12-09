@@ -648,6 +648,7 @@ class Client(BaseClient):
                 # or equal than an hour and the result set should contain at
                 # least one trade.
                 start_ts = convert_ts_str(start_str)
+                assert start_ts is not None
                 # If the resulting set is empty (i.e. no trades in that interval)
                 # then we just move forward hour by hour until we find at least one
                 # trade or reach present moment
@@ -8160,11 +8161,11 @@ class Client(BaseClient):
         """
         if params.get("orderidlist"):
             params["orderidlist"] = quote(
-                convert_list_to_json_array(params["orderidlist"])
+                str(convert_list_to_json_array(params["orderidlist"]))
             )
         if params.get("origclientorderidlist"):
             params["origclientorderidlist"] = quote(
-                convert_list_to_json_array(params["origclientorderidlist"])
+                str(convert_list_to_json_array(params["origclientorderidlist"]))
             )
         return self._request_futures_api(
             "delete", "batchOrders", True, force_params=True, data=params
@@ -8355,6 +8356,23 @@ class Client(BaseClient):
 
         """
         return self._request_futures_api("get", "allAlgoOrders", True, data=params)
+
+    def futures_v1_post_stock_contract(self, **params):
+        """Sign the TradFi-Perps agreement contract (USD-M futures).
+
+        https://developers.binance.com/docs/derivatives/usds-margined-futures/account/rest-api/Futures-TradFi-Perps-Contract
+
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response, ``{"msg": "SUCCESS"}`` when the agreement is signed
+        """
+        try:
+            return self._request_futures_api(
+                "post", "stock/contract", signed=True, data=params, version=1
+            )
+        except BinanceRequestException as e:
+            return self._plain_text_response(e)
 
     def futures_account_balance(self, **params):
         """Get futures account balance
@@ -8843,6 +8861,147 @@ class Client(BaseClient):
         """
         return self._request_futures_coin_api("get", "order", True, data=params)
 
+    def futures_coin_create_algo_order(self, **params):
+        """Send in a new COIN-M algo order (conditional order).
+
+        https://developers.binance.com/docs/derivatives/coin-margined-futures/trade/rest-api/New-Algo-Order
+
+        :param algoType: optional - only CONDITIONAL is supported (default)
+        :type algoType: str
+        :param symbol: required
+        :type symbol: str
+        :param side: required - BUY or SELL
+        :type side: str
+        :param positionSide: optional - BOTH for One-way Mode; LONG or SHORT for Hedge Mode
+        :type positionSide: str
+        :param type: required - STOP_MARKET/TAKE_PROFIT_MARKET/STOP/TAKE_PROFIT/TRAILING_STOP_MARKET
+        :type type: str
+        :param quantity: optional - cannot be sent with closePosition=true
+        :type quantity: decimal
+        :param price: optional
+        :type price: decimal
+        :param triggerPrice: optional - used with STOP, STOP_MARKET, TAKE_PROFIT, TAKE_PROFIT_MARKET
+        :type triggerPrice: decimal
+        :param workingType: optional - MARK_PRICE or CONTRACT_PRICE (default)
+        :type workingType: str
+        :param closePosition: optional - true, false
+        :type closePosition: str
+        :param reduceOnly: optional
+        :type reduceOnly: str
+        :param activatePrice: optional - used with TRAILING_STOP_MARKET
+        :type activatePrice: decimal
+        :param callbackRate: optional - used with TRAILING_STOP_MARKET
+        :type callbackRate: decimal
+        :param clientAlgoId: optional - a unique id among open orders
+        :type clientAlgoId: str
+        :param recvWindow: optional - the number of milliseconds the request is valid for
+        :type recvWindow: int
+
+        :returns: API response
+        """
+        if "clientAlgoId" not in params:
+            params["clientAlgoId"] = self.CONTRACT_ORDER_PREFIX + self.uuid22()
+        if "algoType" not in params:
+            params["algoType"] = "CONDITIONAL"
+        return self._request_futures_coin_api("post", "algoOrder", True, data=params)
+
+    def futures_coin_cancel_algo_order(self, **params):
+        """Cancel an active COIN-M algo order.
+
+        https://developers.binance.com/docs/derivatives/coin-margined-futures/trade/rest-api/Cancel-Algo-Order
+
+        :param algoId: optional - Either algoId or clientAlgoId must be sent
+        :type algoId: int
+        :param clientAlgoId: optional - Either algoId or clientAlgoId must be sent
+        :type clientAlgoId: str
+        :param recvWindow: optional - the number of milliseconds the request is valid for
+        :type recvWindow: int
+
+        :returns: API response
+        """
+        return self._request_futures_coin_api("delete", "algoOrder", True, data=params)
+
+    def futures_coin_cancel_all_algo_open_orders(self, **params):
+        """Cancel all open COIN-M algo orders on a symbol.
+
+        https://developers.binance.com/docs/derivatives/coin-margined-futures/trade/rest-api/Cancel-All-Algo-Open-Orders
+
+        :param symbol: required
+        :type symbol: str
+        :param recvWindow: optional - the number of milliseconds the request is valid for
+        :type recvWindow: int
+
+        :returns: API response
+        """
+        return self._request_futures_coin_api("delete", "algoOpenOrders", True, data=params)
+
+    def futures_coin_get_algo_order(self, **params):
+        """Check a COIN-M algo order's status.
+
+        https://developers.binance.com/docs/derivatives/coin-margined-futures/trade/rest-api/Query-Algo-Order
+
+        :param algoId: optional - Either algoId or clientAlgoId must be sent
+        :type algoId: int
+        :param clientAlgoId: optional - Either algoId or clientAlgoId must be sent
+        :type clientAlgoId: str
+        :param recvWindow: optional - the number of milliseconds the request is valid for
+        :type recvWindow: int
+
+        :returns: API response
+        """
+        return self._request_futures_coin_api("get", "algoOrder", True, data=params)
+
+    def futures_coin_get_open_algo_orders(self, **params):
+        """Get all open COIN-M algo orders.
+
+        https://developers.binance.com/docs/derivatives/coin-margined-futures/trade/rest-api/Current-All-Algo-Open-Orders
+
+        :param symbol: optional
+        :type symbol: str
+        :param recvWindow: optional - the number of milliseconds the request is valid for
+        :type recvWindow: int
+
+        :returns: API response
+        """
+        return self._request_futures_coin_api("get", "openAlgoOrders", True, data=params)
+
+    def futures_coin_get_all_algo_orders(self, **params):
+        """Get all COIN-M algo orders; active, canceled, or filled.
+
+        https://developers.binance.com/docs/derivatives/coin-margined-futures/trade/rest-api/Query-All-Algo-Orders
+
+        :param symbol: required
+        :type symbol: str
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param limit: optional - default 100; max 100
+        :type limit: int
+        :param recvWindow: optional - the number of milliseconds the request is valid for
+        :type recvWindow: int
+
+        :returns: API response
+        """
+        return self._request_futures_coin_api("get", "allAlgoOrders", True, data=params)
+
+    def futures_v3_get_account(self, **params):
+        """Get current USD-M account information (V3). Only returns symbols with positions or open orders.
+
+        https://developers.binance.com/docs/derivatives/usds-margined-futures/account/rest-api/Account-Information-V3
+
+        :param recvWindow: optional - the number of milliseconds the request is valid for
+        :type recvWindow: int
+
+        :returns: API response
+        """
+        return self._request_futures_api("get", "account", True, 3, data=params)
+
+    def futures_coin_accout_order_history_download_link(self, **params):
+        """Deprecated misspelled alias of
+        :meth:`futures_coin_account_order_history_download_link`."""
+        return self.futures_coin_account_order_history_download_link(**params)
+
     def futures_coin_get_open_orders(self, **params):
         """Get all open orders on a symbol.
 
@@ -8889,11 +9048,11 @@ class Client(BaseClient):
         """
         if params.get("orderidlist"):
             params["orderidlist"] = quote(
-                convert_list_to_json_array(params["orderidlist"])
+                str(convert_list_to_json_array(params["orderidlist"]))
             )
         if params.get("origclientOrderidlist"):
             params["origclientorderidlist"] = quote(
-                convert_list_to_json_array(params["origclientorderidlist"])
+                str(convert_list_to_json_array(params["origclientorderidlist"]))
             )
         return self._request_futures_coin_api(
             "delete", "batchOrders", True, data=params
@@ -9086,7 +9245,7 @@ class Client(BaseClient):
             "get", "order/asyn", signed=True, data=params
         )
 
-    def futures_coin_accout_order_history_download_link(self, **params):
+    def futures_coin_account_order_history_download_link(self, **params):
         """Get futures order history download link by Id
 
         https://developers.binance.com/docs/derivatives/coin-margined-futures/account/rest-api/Get-Futures-Order-History-Download-Link-by-Id
@@ -9659,7 +9818,7 @@ class Client(BaseClient):
         :type recvWindow: int
 
         """
-        return self._request_options_api("post", "bill", signed=True, data=params)
+        return self._request_options_api("get", "bill", signed=True, data=params)
 
     def options_place_order(self, **params):
         """Option order (TRADE)
@@ -13987,6 +14146,239 @@ class Client(BaseClient):
         """
         return self._ws_api_request_sync("exchangeInfo", False, params)
 
+    def ws_get_execution_rules(self, **params):
+        """Query execution rules (e.g. price range) for symbols.
+
+        https://developers.binance.com/docs/binance-spot-api-docs/websocket-api/market-data-requests#query-execution-rules
+
+        :param symbol: optional - query a single symbol
+        :type symbol: str
+        :param symbols: optional - query multiple symbols
+        :type symbols: list
+        :param symbolStatus: optional - query all symbols with the given status
+        :type symbolStatus: str
+
+        :returns: Websocket message
+        """
+        return self._ws_api_request_sync("executionRules", False, params)
+
+    def ws_get_reference_price(self, **params):
+        """Query the reference price for a symbol.
+
+        https://developers.binance.com/docs/binance-spot-api-docs/websocket-api/market-data-requests#query-reference-price
+
+        :param symbol: required
+        :type symbol: str
+
+        :returns: Websocket message
+        """
+        return self._ws_api_request_sync("referencePrice", False, params)
+
+    def ws_get_reference_price_calculation(self, **params):
+        """Describe how the reference price is calculated for a symbol.
+
+        https://developers.binance.com/docs/binance-spot-api-docs/websocket-api/market-data-requests#query-reference-price-calculation
+
+        :param symbol: required
+        :type symbol: str
+        :param symbolStatus: optional - TRADING, HALT, BREAK or CANCEL_ONLY
+        :type symbolStatus: str
+
+        :returns: Websocket message
+        """
+        return self._ws_api_request_sync("referencePrice.calculation", False, params)
+
+    def ws_get_historical_block_trades(self, **params):
+        """Get historical block trades.
+
+        https://developers.binance.com/docs/binance-spot-api-docs/websocket-api/market-data-requests#historical-block-trades
+
+        :param symbol: required
+        :type symbol: str
+        :param fromId: required - block trade ID to fetch from
+        :type fromId: int
+        :param limit: optional - default 500, max 1000
+        :type limit: int
+
+        :returns: Websocket message
+        """
+        return self._ws_api_request_sync("blockTrades.historical", False, params)
+
+    def ws_get_my_filters(self, **params):
+        """Query the filters relevant to the account on a given symbol.
+
+        https://developers.binance.com/docs/binance-spot-api-docs/websocket-api/account-requests#query-relevant-filters
+
+        :param symbol: required
+        :type symbol: str
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: Websocket message
+        """
+        return self._ws_api_request_sync("myFilters", True, params)
+
+    def ws_get_order_amendments(self, **params):
+        """Query all amendments of a single order.
+
+        https://developers.binance.com/docs/binance-spot-api-docs/websocket-api/account-requests#query-order-amendments
+
+        :param symbol: required
+        :type symbol: str
+        :param orderId: required
+        :type orderId: int
+        :param fromExecutionId: optional
+        :type fromExecutionId: int
+        :param limit: optional - default 500, max 1000
+        :type limit: int
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: Websocket message
+        """
+        return self._ws_api_request_sync("order.amendments", True, params)
+
+    def ws_get_all_order_lists(self, **params):
+        """Query information about all order lists, filtered by time range.
+
+        https://developers.binance.com/docs/binance-spot-api-docs/websocket-api/account-requests#account-order-list-history
+
+        :param fromId: optional
+        :type fromId: int
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param limit: optional - default 500, max 1000
+        :type limit: int
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: Websocket message
+        """
+        return self._ws_api_request_sync("allOrderLists", True, params)
+
+    def ws_order_amend_keep_priority(self, **params):
+        """Reduce the quantity of an existing open order while keeping its queue priority.
+
+        https://developers.binance.com/docs/binance-spot-api-docs/websocket-api/trading-requests#order-amend-keep-priority
+
+        :param symbol: required
+        :type symbol: str
+        :param orderId: optional - orderId or origClientOrderId is required
+        :type orderId: int
+        :param origClientOrderId: optional - orderId or origClientOrderId is required
+        :type origClientOrderId: str
+        :param newClientOrderId: optional
+        :type newClientOrderId: str
+        :param newQty: required - must be lower than the current order quantity
+        :type newQty: decimal
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: Websocket message
+        """
+        return self._ws_api_request_sync("order.amend.keepPriority", True, params)
+
+    def ws_create_opo_order(self, **params):
+        """Place an OPO (one-pays-the-other) order list: a working order and a pending order funded by its fills.
+
+        https://developers.binance.com/docs/binance-spot-api-docs/websocket-api/trading-requests#place-new-order-list---opo-trade
+
+        :param symbol: required
+        :type symbol: str
+        :param workingType: required - LIMIT or LIMIT_MAKER
+        :type workingType: str
+        :param workingSide: required
+        :type workingSide: str
+        :param workingPrice: required
+        :type workingPrice: decimal
+        :param workingQuantity: required
+        :type workingQuantity: decimal
+        :param pendingType: required
+        :type pendingType: str
+        :param pendingSide: required
+        :type pendingSide: str
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: Websocket message
+        """
+        return self._ws_api_request_sync("orderList.place.opo", True, params)
+
+    def ws_create_opoco_order(self, **params):
+        """Place an OPOCO order list: a working order and a pending OCO pair funded by its fills.
+
+        https://developers.binance.com/docs/binance-spot-api-docs/websocket-api/trading-requests#place-new-order-list---opoco-trade
+
+        :param symbol: required
+        :type symbol: str
+        :param workingType: required - LIMIT or LIMIT_MAKER
+        :type workingType: str
+        :param workingSide: required
+        :type workingSide: str
+        :param workingPrice: required
+        :type workingPrice: decimal
+        :param workingQuantity: required
+        :type workingQuantity: decimal
+        :param pendingSide: required
+        :type pendingSide: str
+        :param pendingAboveType: required
+        :type pendingAboveType: str
+        :param pendingBelowType: optional
+        :type pendingBelowType: str
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: Websocket message
+        """
+        return self._ws_api_request_sync("orderList.place.opoco", True, params)
+
+    def ws_session_logon(self, **params):
+        """Authenticate the spot WebSocket API connection with the client's API key.
+
+        Only Ed25519 keys are supported by Binance for this method. After a successful
+        logon the connection stays authenticated until ``ws_session_logout``.
+
+        https://developers.binance.com/docs/binance-spot-api-docs/websocket-api/session-authentication#log-in-with-api-key-user_data
+
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: Websocket message
+        """
+        return self._ws_api_request_sync("session.logon", True, params)
+
+    def ws_session_status(self, **params):
+        """Query the status of the spot WebSocket API connection (authenticated API key, if any).
+
+        https://developers.binance.com/docs/binance-spot-api-docs/websocket-api/session-authentication#query-session-status
+
+
+        :returns: Websocket message
+        """
+        return self._ws_api_request_sync("session.status", False, params)
+
+    def ws_session_logout(self, **params):
+        """Forget the API key previously authenticated on the spot WebSocket API connection.
+
+        https://developers.binance.com/docs/binance-spot-api-docs/websocket-api/session-authentication#log-out-of-the-session
+
+
+        :returns: Websocket message
+        """
+        return self._ws_api_request_sync("session.logout", False, params)
+
+    def ws_session_subscriptions(self, **params):
+        """List all user data stream subscriptions active on the spot WebSocket API connection.
+
+        https://developers.binance.com/docs/binance-spot-api-docs/websocket-api/user-data-stream-requests#session-subscriptions
+
+
+        :returns: Websocket message
+        """
+        return self._ws_api_request_sync("session.subscriptions", False, params)
+
     ####################################################
     # WS Futures Endpoints
     ####################################################
@@ -14191,6 +14583,78 @@ class Client(BaseClient):
 
         """
         return self._ws_futures_api_request_sync("algoOrder.cancel", True, params)
+
+    ####################################################
+    # WS COIN-M Futures Endpoints
+    ####################################################
+    def ws_futures_coin_create_order(self, **params):
+        """
+        Send in a new COIN-M order
+        https://developers.binance.com/docs/derivatives/coin-margined-futures/trade/websocket-api
+        """
+        if "newClientOrderId" not in params:
+            params["newClientOrderId"] = self.CONTRACT_ORDER_PREFIX + self.uuid22()
+        return self._ws_futures_coin_api_request_sync("order.place", True, params)
+
+    def ws_futures_coin_edit_order(self, **params):
+        """
+        Modify a COIN-M order
+        https://developers.binance.com/docs/derivatives/coin-margined-futures/trade/websocket-api/Modify-Order
+        """
+        return self._ws_futures_coin_api_request_sync("order.modify", True, params)
+
+    def ws_futures_coin_cancel_order(self, **params):
+        """
+        Cancel a COIN-M order
+        https://developers.binance.com/docs/derivatives/coin-margined-futures/trade/websocket-api/Cancel-Order
+        """
+        return self._ws_futures_coin_api_request_sync("order.cancel", True, params)
+
+    def ws_futures_coin_get_order(self, **params):
+        """
+        Get a COIN-M order
+        https://developers.binance.com/docs/derivatives/coin-margined-futures/trade/websocket-api/Query-Order
+        """
+        return self._ws_futures_coin_api_request_sync("order.status", True, params)
+
+    def ws_futures_coin_create_algo_order(self, **params):
+        """
+        Send in a new COIN-M algo (conditional) order
+        https://developers.binance.com/docs/derivatives/coin-margined-futures/trade/websocket-api/New-Algo-Order
+        """
+        if "clientAlgoId" not in params:
+            params["clientAlgoId"] = self.CONTRACT_ORDER_PREFIX + self.uuid22()
+        if "algoType" not in params:
+            params["algoType"] = "CONDITIONAL"
+        return self._ws_futures_coin_api_request_sync("algoOrder.place", True, params)
+
+    def ws_futures_coin_cancel_algo_order(self, **params):
+        """
+        Cancel a COIN-M algo (conditional) order
+        https://developers.binance.com/docs/derivatives/coin-margined-futures/trade/websocket-api/Cancel-Algo-Order
+        """
+        return self._ws_futures_coin_api_request_sync("algoOrder.cancel", True, params)
+
+    def ws_futures_coin_account_position(self, **params):
+        """
+        Get current COIN-M position information
+        https://developers.binance.com/docs/derivatives/coin-margined-futures/trade/websocket-api/Position-Information
+        """
+        return self._ws_futures_coin_api_request_sync("account.position", True, params)
+
+    def ws_futures_coin_account_balance(self, **params):
+        """
+        Get current COIN-M account balance
+        https://developers.binance.com/docs/derivatives/coin-margined-futures/account/websocket-api
+        """
+        return self._ws_futures_coin_api_request_sync("account.balance", True, params)
+
+    def ws_futures_coin_account_status(self, **params):
+        """
+        Get current COIN-M account information
+        https://developers.binance.com/docs/derivatives/coin-margined-futures/account/websocket-api/Account-Information
+        """
+        return self._ws_futures_coin_api_request_sync("account.status", True, params)
 
     ###############################################
     ### Gift card api
@@ -18891,4 +19355,794 @@ class Client(BaseClient):
         """
         return self._request_futures_api(
             "get", "convert/orderStatus", signed=True, data=params, version=1
+        )
+
+    def papi_v1_get_cm_order_asyn(self, **params):
+        """
+        Placeholder function for GET /papi/v1/cm/order/asyn.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_papi_api(
+            "get", "cm/order/asyn", signed=True, data=params, version=1
+        )
+
+    def papi_v1_get_cm_order_asyn_id(self, **params):
+        """
+        Placeholder function for GET /papi/v1/cm/order/asyn/id.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_papi_api(
+            "get", "cm/order/asyn/id", signed=True, data=params, version=1
+        )
+
+    def papi_v1_get_cm_trade_asyn(self, **params):
+        """
+        Placeholder function for GET /papi/v1/cm/trade/asyn.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_papi_api(
+            "get", "cm/trade/asyn", signed=True, data=params, version=1
+        )
+
+    def papi_v1_get_cm_trade_asyn_id(self, **params):
+        """
+        Placeholder function for GET /papi/v1/cm/trade/asyn/id.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_papi_api(
+            "get", "cm/trade/asyn/id", signed=True, data=params, version=1
+        )
+
+    def papi_v1_get_cm_income_asyn(self, **params):
+        """
+        Placeholder function for GET /papi/v1/cm/income/asyn.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_papi_api(
+            "get", "cm/income/asyn", signed=True, data=params, version=1
+        )
+
+    def papi_v1_get_cm_income_asyn_id(self, **params):
+        """
+        Placeholder function for GET /papi/v1/cm/income/asyn/id.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_papi_api(
+            "get", "cm/income/asyn/id", signed=True, data=params, version=1
+        )
+
+    def papi_v1_post_um_algo_order(self, **params):
+        """
+        Placeholder function for POST /papi/v1/um/algo/order.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_papi_api(
+            "post", "um/algo/order", signed=True, data=params, version=1
+        )
+
+    def papi_v1_delete_um_algo_order(self, **params):
+        """
+        Placeholder function for DELETE /papi/v1/um/algo/order.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_papi_api(
+            "delete", "um/algo/order", signed=True, data=params, version=1
+        )
+
+    def papi_v1_delete_um_algo_all_open_orders(self, **params):
+        """
+        Placeholder function for DELETE /papi/v1/um/algo/allOpenOrders.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_papi_api(
+            "delete", "um/algo/allOpenOrders", signed=True, data=params, version=1
+        )
+
+    def papi_v1_get_um_algo_algo_order(self, **params):
+        """
+        Placeholder function for GET /papi/v1/um/algo/algoOrder.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_papi_api(
+            "get", "um/algo/algoOrder", signed=True, data=params, version=1
+        )
+
+    def papi_v1_get_um_algo_open_algo_orders(self, **params):
+        """
+        Placeholder function for GET /papi/v1/um/algo/openAlgoOrders.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_papi_api(
+            "get", "um/algo/openAlgoOrders", signed=True, data=params, version=1
+        )
+
+    def papi_v1_get_um_algo_all_algo_orders(self, **params):
+        """
+        Placeholder function for GET /papi/v1/um/algo/allAlgoOrders.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_papi_api(
+            "get", "um/algo/allAlgoOrders", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_portfolio_asset_collection(self, **params):
+        """
+        Placeholder function for POST /sapi/v1/portfolio/asset-collection.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "post", "portfolio/asset-collection", signed=True, data=params, version=1
+        )
+
+    def futures_v1_get_trading_schedule(self, **params):
+        """
+        Placeholder function for GET /fapi/v1/tradingSchedule.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_futures_api(
+            "get", "tradingSchedule", signed=False, data=params, version=1
+        )
+
+    def options_v1_post_stock_contract(self, **params):
+        """
+        Placeholder function for POST /eapi/v1/stock/contract.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        try:
+            return self._request_options_api(
+                "post", "stock/contract", signed=True, data=params
+            )
+        except BinanceRequestException as e:
+            return self._plain_text_response(e)
+
+    def margin_v1_post_portfolio_margin_call_level(self, **params):
+        """
+        Placeholder function for POST /sapi/v1/portfolio/margin-call-level.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "post", "portfolio/margin-call-level", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_portfolio_margin_call_level(self, **params):
+        """
+        Placeholder function for GET /sapi/v1/portfolio/margin-call-level.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "get", "portfolio/margin-call-level", signed=True, data=params, version=1
+        )
+
+    def margin_v1_delete_portfolio_margin_call_level(self, **params):
+        """
+        Placeholder function for DELETE /sapi/v1/portfolio/margin-call-level.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "delete", "portfolio/margin-call-level", signed=True, data=params, version=1
+        )
+
+    def papi_v1_post_um_stock_contract(self, **params):
+        """
+        Placeholder function for POST /papi/v1/um/stock/contract.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        try:
+            return self._request_papi_api(
+                "post", "um/stock/contract", signed=True, data=params, version=1
+            )
+        except BinanceRequestException as e:
+            return self._plain_text_response(e)
+
+    def margin_v1_post_portfolio_delta_mode(self, **params):
+        """
+        Placeholder function for POST /sapi/v1/portfolio/delta-mode.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "post", "portfolio/delta-mode", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_portfolio_delta_mode(self, **params):
+        """
+        Placeholder function for GET /sapi/v1/portfolio/delta-mode.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "get", "portfolio/delta-mode", signed=True, data=params, version=1
+        )
+
+    def options_v1_get_commission(self, **params):
+        """
+        Placeholder function for GET /eapi/v1/commission.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_options_api(
+            "get", "commission", signed=True, data=params
+        )
+
+    def margin_v2_post_margin_listen_key(self, **params):
+        """
+        Placeholder function for POST /sapi/v2/margin/listen-key.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "post", "margin/listen-key", signed=True, data=params, version=2
+        )
+
+    def margin_v2_put_margin_listen_key(self, **params):
+        """
+        Placeholder function for PUT /sapi/v2/margin/listen-key.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "put", "margin/listen-key", signed=True, data=params, version=2
+        )
+
+    def margin_v2_delete_margin_listen_key(self, **params):
+        """
+        Placeholder function for DELETE /sapi/v2/margin/listen-key.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "delete", "margin/listen-key", signed=True, data=params, version=2
+        )
+
+    def margin_v1_get_margin_oto_open_order_list(self, **params):
+        """
+        Placeholder function for GET /sapi/v1/margin/oto/openOrderList.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "get", "margin/oto/openOrderList", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_margin_order_otoco(self, **params):
+        """
+        Placeholder function for POST /sapi/v1/margin/order/otoco.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "post", "margin/order/otoco", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_margin_order_oto(self, **params):
+        """
+        Placeholder function for POST /sapi/v1/margin/order/oto.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "post", "margin/order/oto", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_margin_liquidation_loan(self, **params):
+        """
+        Placeholder function for GET /sapi/v1/margin/liquidation-loan.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "get", "margin/liquidation-loan", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_margin_liquidation_loan_repay(self, **params):
+        """
+        Placeholder function for POST /sapi/v1/margin/liquidation-loan/repay.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "post", "margin/liquidation-loan/repay", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_margin_liquidation_loan_repay_history(self, **params):
+        """
+        Placeholder function for GET /sapi/v1/margin/liquidation-loan/repay-history.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "get", "margin/liquidation-loan/repay-history", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_margin_exit_special_key_mode(self, **params):
+        """
+        Placeholder function for POST /sapi/v1/margin/exit-special-key-mode.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "post", "margin/exit-special-key-mode", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_localentity_country_list(self, **params):
+        """
+        Placeholder function for GET /sapi/v1/localentity/country/list.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "get", "localentity/country/list", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_localentity_region_list(self, **params):
+        """
+        Placeholder function for GET /sapi/v1/localentity/region/list.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "get", "localentity/region/list", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_spot_asset_tags(self, **params):
+        """
+        Placeholder function for GET /sapi/v1/spot/asset/tags.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "get", "spot/asset/tags", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_asset_dust_convert_query_convertible_assets(self, **params):
+        """
+        Placeholder function for POST /sapi/v1/asset/dust-convert/query-convertible-assets.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "post", "asset/dust-convert/query-convertible-assets", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_earn_arena_activities(self, **params):
+        """
+        Placeholder function for GET /sapi/v1/earn/arena/activities.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "get", "earn/arena/activities", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_bfusd_quota(self, **params):
+        """
+        Placeholder function for GET /sapi/v1/bfusd/quota.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "get", "bfusd/quota", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_algo_spot_new_order_vp(self, **params):
+        """
+        Placeholder function for POST /sapi/v1/algo/spot/newOrderVp.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "post", "algo/spot/newOrderVp", signed=True, data=params, version=1
+        )
+
+    def margin_v1_delete_algo_futures_order(self, **params):
+        """
+        Placeholder function for DELETE /sapi/v1/algo/futures/order.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "delete", "algo/futures/order", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_sub_account_futures_move_position(self, **params):
+        """
+        Placeholder function for POST /sapi/v1/sub-account/futures/move-position.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "post", "sub-account/futures/move-position", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_sub_account_futures_move_position(self, **params):
+        """
+        Placeholder function for GET /sapi/v1/sub-account/futures/move-position.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "get", "sub-account/futures/move-position", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_sub_account_sub_account_api(self, **params):
+        """
+        Placeholder function for POST /sapi/v1/sub-account/subAccountApi.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "post", "sub-account/subAccountApi", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_sub_account_sub_account_api_permission(self, **params):
+        """
+        Placeholder function for POST /sapi/v1/sub-account/subAccountApiPermission.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "post", "sub-account/subAccountApiPermission", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_sub_account_sub_account_api(self, **params):
+        """
+        Placeholder function for GET /sapi/v1/sub-account/subAccountApi.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "get", "sub-account/subAccountApi", signed=True, data=params, version=1
+        )
+
+    def margin_v1_delete_sub_account_sub_account_api(self, **params):
+        """
+        Placeholder function for DELETE /sapi/v1/sub-account/subAccountApi.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "delete", "sub-account/subAccountApi", signed=True, data=params, version=1
+        )
+
+    def margin_v2_post_sub_account_sub_account_api(self, **params):
+        """
+        Placeholder function for POST /sapi/v2/sub-account/subAccountApi.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_margin_api(
+            "post", "sub-account/subAccountApi", signed=True, data=params, version=2
+        )
+
+    def v3_get_execution_rules(self, **params):
+        """
+        Placeholder function for GET /api/v3/executionRules.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_api(
+            "get", "executionRules", signed=False, data=params, version="v3"
+        )
+
+    def v3_get_historical_block_trades(self, **params):
+        """
+        Placeholder function for GET /api/v3/historicalBlockTrades.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_api(
+            "get", "historicalBlockTrades", signed=False, data=params, version="v3"
+        )
+
+    def v3_get_my_filters(self, **params):
+        """
+        Placeholder function for GET /api/v3/myFilters.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_api(
+            "get", "myFilters", signed=True, data=params, version="v3"
+        )
+
+    def v3_get_order_amendments(self, **params):
+        """
+        Placeholder function for GET /api/v3/order/amendments.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_api(
+            "get", "order/amendments", signed=True, data=params, version="v3"
+        )
+
+    def v3_get_reference_price(self, **params):
+        """
+        Placeholder function for GET /api/v3/referencePrice.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_api(
+            "get", "referencePrice", signed=False, data=params, version="v3"
+        )
+
+    def v3_get_reference_price_calculation(self, **params):
+        """
+        Placeholder function for GET /api/v3/referencePrice/calculation.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_api(
+            "get", "referencePrice/calculation", signed=False, data=params, version="v3"
+        )
+
+    def v3_post_order_list_opo(self, **params):
+        """
+        Placeholder function for POST /api/v3/orderList/opo.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_api(
+            "post", "orderList/opo", signed=True, data=params, version="v3"
+        )
+
+    def v3_post_order_list_opoco(self, **params):
+        """
+        Placeholder function for POST /api/v3/orderList/opoco.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_api(
+            "post", "orderList/opoco", signed=True, data=params, version="v3"
+        )
+
+    def v3_put_order_amend_keep_priority(self, **params):
+        """
+        Placeholder function for PUT /api/v3/order/amend/keepPriority.
+        Note: This function was auto-generated. Any issue please open an issue on GitHub.
+
+        :param params: parameters required by the endpoint
+        :type params: dict
+
+        :returns: API response
+        """
+        return self._request_api(
+            "put", "order/amend/keepPriority", signed=True, data=params, version="v3"
         )

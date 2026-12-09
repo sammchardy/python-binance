@@ -2970,3 +2970,318 @@
     client.futures_v1_get_convert_order_status(**params)
     ```
 
+	- **GET /papi/v1/cm/order/asyn**
+    ```python
+    client.papi_v1_get_cm_order_asyn(**params)
+    ```
+
+	- **GET /papi/v1/cm/order/asyn/id**
+    ```python
+    client.papi_v1_get_cm_order_asyn_id(**params)
+    ```
+
+	- **GET /papi/v1/cm/trade/asyn**
+    ```python
+    client.papi_v1_get_cm_trade_asyn(**params)
+    ```
+
+	- **GET /papi/v1/cm/trade/asyn/id**
+    ```python
+    client.papi_v1_get_cm_trade_asyn_id(**params)
+    ```
+
+	- **GET /papi/v1/cm/income/asyn**
+    ```python
+    client.papi_v1_get_cm_income_asyn(**params)
+    ```
+
+	- **GET /papi/v1/cm/income/asyn/id**
+    ```python
+    client.papi_v1_get_cm_income_asyn_id(**params)
+    ```
+
+	- **POST /papi/v1/um/algo/order**
+    ```python
+    client.papi_v1_post_um_algo_order(**params)
+    ```
+
+	- **DELETE /papi/v1/um/algo/order**
+    ```python
+    client.papi_v1_delete_um_algo_order(**params)
+    ```
+
+	- **DELETE /papi/v1/um/algo/allOpenOrders**
+    ```python
+    client.papi_v1_delete_um_algo_all_open_orders(**params)
+    ```
+
+	- **GET /papi/v1/um/algo/algoOrder**
+    ```python
+    client.papi_v1_get_um_algo_algo_order(**params)
+    ```
+
+	- **GET /papi/v1/um/algo/openAlgoOrders**
+    ```python
+    client.papi_v1_get_um_algo_open_algo_orders(**params)
+    ```
+
+	- **GET /papi/v1/um/algo/allAlgoOrders**
+    ```python
+    client.papi_v1_get_um_algo_all_algo_orders(**params)
+    ```
+
+	- **POST /sapi/v1/portfolio/asset-collection**
+    ```python
+    client.margin_v1_post_portfolio_asset_collection(**params)
+    ```
+
+	- **GET /fapi/v1/tradingSchedule**
+    ```python
+    client.futures_v1_get_trading_schedule(**params)
+    ```
+
+	- **POST /eapi/v1/stock/contract**
+    ```python
+    client.options_v1_post_stock_contract(**params)
+    ```
+
+	- **POST /sapi/v1/portfolio/margin-call-level**
+    ```python
+    client.margin_v1_post_portfolio_margin_call_level(**params)
+    ```
+
+	- **GET /sapi/v1/portfolio/margin-call-level**
+    ```python
+    client.margin_v1_get_portfolio_margin_call_level(**params)
+    ```
+
+	- **DELETE /sapi/v1/portfolio/margin-call-level**
+    ```python
+    client.margin_v1_delete_portfolio_margin_call_level(**params)
+    ```
+
+	- **POST /papi/v1/um/stock/contract**
+    ```python
+    client.papi_v1_post_um_stock_contract(**params)
+    ```
+
+	- **POST /sapi/v1/portfolio/delta-mode**
+    ```python
+    client.margin_v1_post_portfolio_delta_mode(**params)
+    ```
+
+	- **GET /sapi/v1/portfolio/delta-mode**
+    ```python
+    client.margin_v1_get_portfolio_delta_mode(**params)
+    ```
+
+	- **GET /eapi/v1/commission**
+    ```python
+    client.options_v1_get_commission(**params)
+    ```
+
+	- **POST /sapi/v2/margin/listen-key**
+    ```python
+    client.margin_v2_post_margin_listen_key(**params)
+    ```
+
+	- **PUT /sapi/v2/margin/listen-key**
+    ```python
+    client.margin_v2_put_margin_listen_key(**params)
+    ```
+
+	- **DELETE /sapi/v2/margin/listen-key**
+    ```python
+    client.margin_v2_delete_margin_listen_key(**params)
+    ```
+
+	- **GET /sapi/v1/margin/oto/openOrderList**
+    ```python
+    client.margin_v1_get_margin_oto_open_order_list(**params)
+    ```
+
+	- **POST /sapi/v1/margin/order/otoco**
+    ```python
+    client.margin_v1_post_margin_order_otoco(**params)
+    ```
+
+	- **POST /sapi/v1/margin/order/oto**
+    ```python
+    client.margin_v1_post_margin_order_oto(**params)
+    ```
+
+	- **GET /sapi/v1/margin/liquidation-loan**
+    ```python
+    client.margin_v1_get_margin_liquidation_loan(**params)
+    ```
+
+	- **POST /sapi/v1/margin/liquidation-loan/repay**
+    ```python
+    client.margin_v1_post_margin_liquidation_loan_repay(**params)
+    ```
+
+	- **GET /sapi/v1/margin/liquidation-loan/repay-history**
+    ```python
+    client.margin_v1_get_margin_liquidation_loan_repay_history(**params)
+    ```
+
+	- **POST /sapi/v1/margin/exit-special-key-mode**
+    ```python
+    client.margin_v1_post_margin_exit_special_key_mode(**params)
+    ```
+
+	- **GET /sapi/v1/localentity/country/list**
+    ```python
+    client.margin_v1_get_localentity_country_list(**params)
+    ```
+
+	- **GET /sapi/v1/localentity/region/list**
+    ```python
+    client.margin_v1_get_localentity_region_list(**params)
+    ```
+
+	- **GET /sapi/v1/spot/asset/tags**
+    ```python
+    client.margin_v1_get_spot_asset_tags(**params)
+    ```
+
+	- **POST /sapi/v1/asset/dust-convert/query-convertible-assets**
+    ```python
+    client.margin_v1_post_asset_dust_convert_query_convertible_assets(**params)
+    ```
+
+	- **GET /sapi/v1/earn/arena/activities**
+    ```python
+    client.margin_v1_get_earn_arena_activities(**params)
+    ```
+
+	- **GET /sapi/v1/bfusd/quota**
+    ```python
+    client.margin_v1_get_bfusd_quota(**params)
+    ```
+
+	- **POST /sapi/v1/algo/spot/newOrderVp**
+    ```python
+    client.margin_v1_post_algo_spot_new_order_vp(**params)
+    ```
+
+	- **DELETE /sapi/v1/algo/futures/order**
+    ```python
+    client.margin_v1_delete_algo_futures_order(**params)
+    ```
+
+	- **POST /sapi/v1/sub-account/futures/move-position**
+    ```python
+    client.margin_v1_post_sub_account_futures_move_position(**params)
+    ```
+
+	- **GET /sapi/v1/sub-account/futures/move-position**
+    ```python
+    client.margin_v1_get_sub_account_futures_move_position(**params)
+    ```
+
+	- **POST /sapi/v1/sub-account/subAccountApi**
+    ```python
+    client.margin_v1_post_sub_account_sub_account_api(**params)
+    ```
+
+	- **POST /sapi/v1/sub-account/subAccountApiPermission**
+    ```python
+    client.margin_v1_post_sub_account_sub_account_api_permission(**params)
+    ```
+
+	- **GET /sapi/v1/sub-account/subAccountApi**
+    ```python
+    client.margin_v1_get_sub_account_sub_account_api(**params)
+    ```
+
+	- **DELETE /sapi/v1/sub-account/subAccountApi**
+    ```python
+    client.margin_v1_delete_sub_account_sub_account_api(**params)
+    ```
+
+	- **POST /sapi/v2/sub-account/subAccountApi**
+    ```python
+    client.margin_v2_post_sub_account_sub_account_api(**params)
+    ```
+
+	- **GET /api/v3/executionRules**
+    ```python
+    client.v3_get_execution_rules(**params)
+    ```
+
+	- **GET /api/v3/historicalBlockTrades**
+    ```python
+    client.v3_get_historical_block_trades(**params)
+    ```
+
+	- **GET /api/v3/myFilters**
+    ```python
+    client.v3_get_my_filters(**params)
+    ```
+
+	- **GET /api/v3/order/amendments**
+    ```python
+    client.v3_get_order_amendments(**params)
+    ```
+
+	- **GET /api/v3/referencePrice**
+    ```python
+    client.v3_get_reference_price(**params)
+    ```
+
+	- **GET /api/v3/referencePrice/calculation**
+    ```python
+    client.v3_get_reference_price_calculation(**params)
+    ```
+
+	- **POST /api/v3/orderList/opo**
+    ```python
+    client.v3_post_order_list_opo(**params)
+    ```
+
+	- **POST /api/v3/orderList/opoco**
+    ```python
+    client.v3_post_order_list_opoco(**params)
+    ```
+
+	- **PUT /api/v3/order/amend/keepPriority**
+    ```python
+    client.v3_put_order_amend_keep_priority(**params)
+    ```
+
+	- **POST /dapi/v1/algoOrder**
+    ```python
+    client.futures_coin_create_algo_order(**params)
+    ```
+
+	- **DELETE /dapi/v1/algoOrder**
+    ```python
+    client.futures_coin_cancel_algo_order(**params)
+    ```
+
+	- **DELETE /dapi/v1/algoOpenOrders**
+    ```python
+    client.futures_coin_cancel_all_algo_open_orders(**params)
+    ```
+
+	- **GET /dapi/v1/algoOrder**
+    ```python
+    client.futures_coin_get_algo_order(**params)
+    ```
+
+	- **GET /dapi/v1/openAlgoOrders**
+    ```python
+    client.futures_coin_get_open_algo_orders(**params)
+    ```
+
+	- **GET /dapi/v1/allAlgoOrders**
+    ```python
+    client.futures_coin_get_all_algo_orders(**params)
+    ```
+
+	- **POST /fapi/v1/stock/contract**
+    ```python
+    client.futures_v1_post_stock_contract(**params)
+    ```
+
