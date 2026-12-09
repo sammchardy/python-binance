@@ -3280,3 +3280,8 @@
     client.futures_coin_get_all_algo_orders(**params)
     ```
 
+	- **POST /fapi/v1/stock/contract**
+    ```python
+    client.futures_v1_post_stock_contract(**params)
+    ```
+

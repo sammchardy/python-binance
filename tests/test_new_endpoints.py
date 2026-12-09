@@ -13,6 +13,7 @@ from aioresponses import aioresponses
 
 from binance.async_client import AsyncClient
 from binance.client import Client
+from binance.exceptions import BinanceRequestException
 
 SYMBOL = "BTCUSDT"
 
@@ -286,47 +287,47 @@ async def test_new_endpoint_request_async(name, http_method, url):
 
 
 def _opo_params(price):
-    return dict(
-        symbol=SYMBOL,
-        workingType="LIMIT",
-        workingSide="BUY",
-        workingPrice=str(round(price * 0.9, 2)),
-        workingQuantity="0.001",
-        workingTimeInForce="GTC",
-        pendingType="LIMIT",
-        pendingSide="SELL",
-        pendingPrice=str(round(price * 1.1, 2)),
-        pendingTimeInForce="GTC",
-    )
+    return {
+        "symbol": SYMBOL,
+        "workingType": "LIMIT",
+        "workingSide": "BUY",
+        "workingPrice": str(round(price * 0.9, 2)),
+        "workingQuantity": "0.001",
+        "workingTimeInForce": "GTC",
+        "pendingType": "LIMIT",
+        "pendingSide": "SELL",
+        "pendingPrice": str(round(price * 1.1, 2)),
+        "pendingTimeInForce": "GTC",
+    }
 
 
 def _opoco_params(price):
-    return dict(
-        symbol=SYMBOL,
-        workingType="LIMIT",
-        workingSide="BUY",
-        workingPrice=str(round(price * 0.9, 2)),
-        workingQuantity="0.001",
-        workingTimeInForce="GTC",
-        pendingSide="SELL",
-        pendingAboveType="LIMIT_MAKER",
-        pendingAbovePrice=str(round(price * 1.1, 2)),
-        pendingBelowType="STOP_LOSS_LIMIT",
-        pendingBelowStopPrice=str(round(price * 0.88, 2)),
-        pendingBelowPrice=str(round(price * 0.87, 2)),
-        pendingBelowTimeInForce="GTC",
-    )
+    return {
+        "symbol": SYMBOL,
+        "workingType": "LIMIT",
+        "workingSide": "BUY",
+        "workingPrice": str(round(price * 0.9, 2)),
+        "workingQuantity": "0.001",
+        "workingTimeInForce": "GTC",
+        "pendingSide": "SELL",
+        "pendingAboveType": "LIMIT_MAKER",
+        "pendingAbovePrice": str(round(price * 1.1, 2)),
+        "pendingBelowType": "STOP_LOSS_LIMIT",
+        "pendingBelowStopPrice": str(round(price * 0.88, 2)),
+        "pendingBelowPrice": str(round(price * 0.87, 2)),
+        "pendingBelowTimeInForce": "GTC",
+    }
 
 
 def _limit_order_params(price):
-    return dict(
-        symbol=SYMBOL,
-        side="BUY",
-        type="LIMIT",
-        timeInForce="GTC",
-        quantity="0.002",
-        price=str(round(price * 0.9, 2)),
-    )
+    return {
+        "symbol": SYMBOL,
+        "side": "BUY",
+        "type": "LIMIT",
+        "timeInForce": "GTC",
+        "quantity": "0.002",
+        "price": str(round(price * 0.9, 2)),
+    }
 
 
 # ---------------------------------------------------------------- demo: sync
@@ -373,11 +374,11 @@ def test_order_amend_keep_priority(demoClient):
         amended = demoClient.v3_put_order_amend_keep_priority(
             symbol=SYMBOL, orderId=order["orderId"], newQty="0.001"
         )
-        assert float(amended["amendedOrder"]["qty"]) == 0.001
+        assert float(amended["amendedOrder"]["qty"]) == pytest.approx(0.001)
         amended = demoClient.ws_order_amend_keep_priority(
             symbol=SYMBOL, orderId=order["orderId"], newQty="0.0005"
         )
-        assert float(amended["amendedOrder"]["qty"]) == 0.0005
+        assert float(amended["amendedOrder"]["qty"]) == pytest.approx(0.0005)
         amendments = demoClient.v3_get_order_amendments(
             symbol=SYMBOL, orderId=order["orderId"]
         )
@@ -472,11 +473,11 @@ async def test_order_amend_keep_priority_async(demoClientAsync):
         amended = await c.v3_put_order_amend_keep_priority(
             symbol=SYMBOL, orderId=order["orderId"], newQty="0.001"
         )
-        assert float(amended["amendedOrder"]["qty"]) == 0.001
+        assert float(amended["amendedOrder"]["qty"]) == pytest.approx(0.001)
         amended = await c.ws_order_amend_keep_priority(
             symbol=SYMBOL, orderId=order["orderId"], newQty="0.0005"
         )
-        assert float(amended["amendedOrder"]["qty"]) == 0.0005
+        assert float(amended["amendedOrder"]["qty"]) == pytest.approx(0.0005)
         assert (
             len(
                 await c.v3_get_order_amendments(symbol=SYMBOL, orderId=order["orderId"])
@@ -553,6 +554,8 @@ def test_new_stream_paths():
 # ------------------------------------------- COIN-M algo orders and WS API
 
 COIN_SYMBOL = "BTCUSD_PERP"
+# separate symbol so the sync and async "cancel all" calls don't race under xdist
+COIN_SYMBOL_ASYNC = "ETHUSD_PERP"
 
 
 def _coin_price(ticker):
@@ -587,9 +590,9 @@ def test_futures_coin_algo_orders(demoClient):
 @pytest.mark.asyncio
 async def test_futures_coin_algo_orders_async(demoClientAsync):
     c = demoClientAsync
-    price = _coin_price(await c.futures_coin_symbol_ticker(symbol=COIN_SYMBOL))
+    price = _coin_price(await c.futures_coin_symbol_ticker(symbol=COIN_SYMBOL_ASYNC))
     order = await c.futures_coin_create_algo_order(
-        symbol=COIN_SYMBOL,
+        symbol=COIN_SYMBOL_ASYNC,
         side="BUY",
         type="STOP_MARKET",
         quantity=1,
@@ -597,12 +600,12 @@ async def test_futures_coin_algo_orders_async(demoClientAsync):
     )
     try:
         assert order["algoType"] == "CONDITIONAL"
-        open_orders = await c.futures_coin_get_open_algo_orders(symbol=COIN_SYMBOL)
+        open_orders = await c.futures_coin_get_open_algo_orders(symbol=COIN_SYMBOL_ASYNC)
         assert order["algoId"] in [o["algoId"] for o in open_orders]
     finally:
         await c.futures_coin_cancel_algo_order(algoId=order["algoId"])
-    assert await c.futures_coin_get_all_algo_orders(symbol=COIN_SYMBOL, limit=1)
-    await c.futures_coin_cancel_all_algo_open_orders(symbol=COIN_SYMBOL)
+    assert await c.futures_coin_get_all_algo_orders(symbol=COIN_SYMBOL_ASYNC, limit=1)
+    await c.futures_coin_cancel_all_algo_open_orders(symbol=COIN_SYMBOL_ASYNC)
 
 
 def test_ws_futures_coin_orders(demoClient):
@@ -691,9 +694,7 @@ def test_sync_async_parity():
             if not n.startswith("_")
         }
 
-    # async client already exposes this one under the correctly spelled name
-    known = {"futures_coin_accout_order_history_download_link"}
-    assert names(Client) - names(AsyncClient) - known == set()
+    assert names(Client) - names(AsyncClient) == set()
 
 
 def test_more_new_stream_paths():
@@ -735,3 +736,118 @@ def test_more_new_stream_paths():
         assert socket._path == path
         if url:
             assert socket._url == url
+
+
+# ------------------------- session methods, filters, plain-text responses
+
+
+def test_ws_session_methods(demoClient):
+    status = demoClient.ws_session_status()
+    assert "connectedSince" in status
+    assert isinstance(demoClient.ws_session_subscriptions(), list)
+    assert "connectedSince" in demoClient.ws_session_logout()
+
+
+@pytest.mark.asyncio
+async def test_ws_session_methods_async(demoClientAsync):
+    assert "connectedSince" in await demoClientAsync.ws_session_status()
+    assert isinstance(await demoClientAsync.ws_session_subscriptions(), list)
+    assert "connectedSince" in await demoClientAsync.ws_session_logout()
+
+
+def test_ws_api_signature_with_filter():
+    """`filter` is signed as compact JSON with sorted keys, not url-encoded."""
+    client = Client("api_key", "api_secret", ping=False)
+    signed = {}
+    client._hmac_signature = lambda query: signed.setdefault("query", query)
+    client._generate_ws_api_signature(
+        {
+            "apiKey": "api_key",
+            "filter": {"x": ["TRADE"], "e": ["executionReport"], "s": ["BTCUSDT"]},
+            "timestamp": 1,
+        }
+    )
+    assert signed["query"] == (
+        'apiKey=api_key&filter={"e":["executionReport"],"s":["BTCUSDT"],"x":["TRADE"]}'
+        "&timestamp=1"
+    )
+
+
+@pytest.mark.asyncio
+async def test_user_socket_filter(demoClientAsync):
+    import asyncio
+
+    from binance.ws.streams import BinanceSocketManager
+
+    c = demoClientAsync
+    bm = BinanceSocketManager(c)
+    price = float((await c.get_symbol_ticker(symbol=SYMBOL))["price"])
+    events = []
+    async with bm.user_socket(
+        filter={"e": ["executionReport"], "x": ["CANCELED"]}
+    ) as stream:
+        order = await c.create_order(**_limit_order_params(price))
+        await c.cancel_order(symbol=SYMBOL, orderId=order["orderId"])
+        try:
+            while True:
+                msg = await asyncio.wait_for(stream.recv(), timeout=5)
+                events.append((msg.get("e"), msg.get("x")))
+        except asyncio.TimeoutError:
+            pass
+    # the NEW execution report is filtered out, only the cancel is delivered
+    assert events == [("executionReport", "CANCELED")]
+
+
+STOCK_CONTRACT_ENDPOINTS = [
+    ("futures_v1_post_stock_contract", "https://fapi.binance.com/fapi/v1/stock/contract"),
+    ("papi_v1_post_um_stock_contract", "https://papi.binance.com/papi/v1/um/stock/contract"),
+    ("options_v1_post_stock_contract", "https://eapi.binance.com/eapi/v1/stock/contract"),
+]
+
+
+@pytest.mark.parametrize("name,url", STOCK_CONTRACT_ENDPOINTS)
+def test_stock_contract_plain_text_response(name, url):
+    client = Client("api_key", "api_secret", ping=False)
+    with requests_mock.mock() as m:
+        m.post(url, text="SUCCESS")
+        assert getattr(client, name)() == {"msg": "SUCCESS"}
+        m.post(url, text="<html>oops</html>")
+        with pytest.raises(BinanceRequestException):
+            getattr(client, name)()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name,url", STOCK_CONTRACT_ENDPOINTS)
+async def test_stock_contract_plain_text_response_async(name, url):
+    client = AsyncClient("api_key", "api_secret")
+    try:
+        with aioresponses() as m:
+            m.post(re.compile(re.escape(url) + r"(\?.*)?$"), body="SUCCESS")
+            assert await getattr(client, name)() == {"msg": "SUCCESS"}
+    finally:
+        await client.close_connection()
+
+
+def test_futures_stock_contract_demo(demoClient):
+    assert demoClient.futures_v1_post_stock_contract() == {"msg": "SUCCESS"}
+
+
+def test_kline_socket_timezone_offset():
+    from binance.ws.streams import BinanceSocketManager
+
+    bm = BinanceSocketManager(AsyncClient("api_key", "api_secret"))
+    assert bm.kline_socket(SYMBOL, "1m")._path == "btcusdt@kline_1m"
+    assert (
+        bm.kline_socket(SYMBOL, "1m", timezone_offset="+08:00")._path
+        == "btcusdt@kline_1m@+08:00"
+    )
+
+
+def test_download_link_alias():
+    client = Client("api_key", "api_secret", ping=False)
+    url = "https://dapi.binance.com/dapi/v1/order/asyn/id"
+    with requests_mock.mock() as m:
+        m.get(url, json={"status": "completed"})
+        assert client.futures_coin_account_order_history_download_link(downloadId="1")
+        assert client.futures_coin_accout_order_history_download_link(downloadId="1")
+    assert m.call_count == 2

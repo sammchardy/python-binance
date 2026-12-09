@@ -417,6 +417,7 @@ class AsyncClient(BaseClient):
                 # or equal than an hour and the result set should contain at
                 # least one trade.
                 start_ts = convert_ts_str(start_str)
+                assert start_ts is not None
                 # If the resulting set is empty (i.e. no trades in that interval)
                 # then we just move forward hour by hour until we find at least one
                 # trade or reach present moment
@@ -2371,11 +2372,11 @@ class AsyncClient(BaseClient):
     async def futures_cancel_orders(self, **params):
         if params.get("orderidlist"):
             params["orderidlist"] = quote(
-                convert_list_to_json_array(params["orderidlist"])
+                str(convert_list_to_json_array(params["orderidlist"]))
             )
         if params.get("origclientorderidlist"):
             params["origclientorderidlist"] = quote(
-                convert_list_to_json_array(params["origclientorderidlist"])
+                str(convert_list_to_json_array(params["origclientorderidlist"]))
             )
         return await self._request_futures_api(
             "delete", "batchOrders", True, data=params, force_params=True
@@ -2427,6 +2428,16 @@ class AsyncClient(BaseClient):
         return await self._request_futures_api("get", "allAlgoOrders", True, data=params)
 
     futures_get_all_algo_orders.__doc__ = Client.futures_get_all_algo_orders.__doc__
+
+    async def futures_v1_post_stock_contract(self, **params):
+        try:
+            return await self._request_futures_api(
+                "post", "stock/contract", signed=True, data=params, version=1
+            )
+        except BinanceRequestException as e:
+            return self._plain_text_response(e)
+
+    futures_v1_post_stock_contract.__doc__ = Client.futures_v1_post_stock_contract.__doc__
 
     async def futures_account_balance(self, **params):
         return await self._request_futures_api(
@@ -2910,6 +2921,13 @@ class AsyncClient(BaseClient):
 
     options_reset_market_maker_protection_config.__doc__ = Client.options_reset_market_maker_protection_config.__doc__
 
+    async def futures_coin_accout_order_history_download_link(self, **params):
+        return await self.futures_coin_account_order_history_download_link(**params)
+
+    futures_coin_accout_order_history_download_link.__doc__ = (
+        Client.futures_coin_accout_order_history_download_link.__doc__
+    )
+
     async def futures_coin_get_open_orders(self, **params):
         return await self._request_futures_coin_api(
             "get", "openOrders", True, data=params
@@ -2941,11 +2959,11 @@ class AsyncClient(BaseClient):
     async def futures_coin_cancel_orders(self, **params):
         if params.get("orderidlist"):
             params["orderidlist"] = quote(
-                convert_list_to_json_array(params["orderidlist"])
+                str(convert_list_to_json_array(params["orderidlist"]))
             )
         if params.get("origclientorderidlist"):
             params["origclientorderidlist"] = quote(
-                convert_list_to_json_array(params["origclientorderidlist"])
+                str(convert_list_to_json_array(params["origclientorderidlist"]))
             )
         return await self._request_futures_coin_api(
             "delete", "batchOrders", True, data=params
@@ -3059,7 +3077,7 @@ class AsyncClient(BaseClient):
         )
 
     futures_coin_account_order_history_download_link.__doc__ = (
-        Client.futures_coin_accout_order_history_download_link.__doc__
+        Client.futures_coin_account_order_history_download_link.__doc__
     )
 
     async def futures_coin_account_trade_history_download(self, **params):
@@ -4781,6 +4799,26 @@ class AsyncClient(BaseClient):
         return await self._ws_api_request("orderList.place.opoco", True, params)
 
     ws_create_opoco_order.__doc__ = Client.ws_create_opoco_order.__doc__
+
+    async def ws_session_logon(self, **params):
+        return await self._ws_api_request("session.logon", True, params)
+
+    ws_session_logon.__doc__ = Client.ws_session_logon.__doc__
+
+    async def ws_session_status(self, **params):
+        return await self._ws_api_request("session.status", False, params)
+
+    ws_session_status.__doc__ = Client.ws_session_status.__doc__
+
+    async def ws_session_logout(self, **params):
+        return await self._ws_api_request("session.logout", False, params)
+
+    ws_session_logout.__doc__ = Client.ws_session_logout.__doc__
+
+    async def ws_session_subscriptions(self, **params):
+        return await self._ws_api_request("session.subscriptions", False, params)
+
+    ws_session_subscriptions.__doc__ = Client.ws_session_subscriptions.__doc__
 
     ####################################################
     # FUTURES WS API Endpoints
@@ -6553,9 +6591,12 @@ class AsyncClient(BaseClient):
     futures_v1_get_trading_schedule.__doc__ = Client.futures_v1_get_trading_schedule.__doc__
 
     async def options_v1_post_stock_contract(self, **params):
-        return await self._request_options_api(
-            "post", "stock/contract", signed=True, data=params
-        )
+        try:
+            return await self._request_options_api(
+                "post", "stock/contract", signed=True, data=params
+            )
+        except BinanceRequestException as e:
+            return self._plain_text_response(e)
 
     options_v1_post_stock_contract.__doc__ = Client.options_v1_post_stock_contract.__doc__
 
@@ -6581,9 +6622,12 @@ class AsyncClient(BaseClient):
     margin_v1_delete_portfolio_margin_call_level.__doc__ = Client.margin_v1_delete_portfolio_margin_call_level.__doc__
 
     async def papi_v1_post_um_stock_contract(self, **params):
-        return await self._request_papi_api(
-            "post", "um/stock/contract", signed=True, data=params, version=1
-        )
+        try:
+            return await self._request_papi_api(
+                "post", "um/stock/contract", signed=True, data=params, version=1
+            )
+        except BinanceRequestException as e:
+            return self._plain_text_response(e)
 
     papi_v1_post_um_stock_contract.__doc__ = Client.papi_v1_post_um_stock_contract.__doc__
 

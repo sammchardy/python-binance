@@ -648,6 +648,7 @@ class Client(BaseClient):
                 # or equal than an hour and the result set should contain at
                 # least one trade.
                 start_ts = convert_ts_str(start_str)
+                assert start_ts is not None
                 # If the resulting set is empty (i.e. no trades in that interval)
                 # then we just move forward hour by hour until we find at least one
                 # trade or reach present moment
@@ -8160,11 +8161,11 @@ class Client(BaseClient):
         """
         if params.get("orderidlist"):
             params["orderidlist"] = quote(
-                convert_list_to_json_array(params["orderidlist"])
+                str(convert_list_to_json_array(params["orderidlist"]))
             )
         if params.get("origclientorderidlist"):
             params["origclientorderidlist"] = quote(
-                convert_list_to_json_array(params["origclientorderidlist"])
+                str(convert_list_to_json_array(params["origclientorderidlist"]))
             )
         return self._request_futures_api(
             "delete", "batchOrders", True, force_params=True, data=params
@@ -8355,6 +8356,23 @@ class Client(BaseClient):
 
         """
         return self._request_futures_api("get", "allAlgoOrders", True, data=params)
+
+    def futures_v1_post_stock_contract(self, **params):
+        """Sign the TradFi-Perps agreement contract (USD-M futures).
+
+        https://developers.binance.com/docs/derivatives/usds-margined-futures/account/rest-api/Futures-TradFi-Perps-Contract
+
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response, ``{"msg": "SUCCESS"}`` when the agreement is signed
+        """
+        try:
+            return self._request_futures_api(
+                "post", "stock/contract", signed=True, data=params, version=1
+            )
+        except BinanceRequestException as e:
+            return self._plain_text_response(e)
 
     def futures_account_balance(self, **params):
         """Get futures account balance
@@ -8979,6 +8997,11 @@ class Client(BaseClient):
         """
         return self._request_futures_api("get", "account", True, 3, data=params)
 
+    def futures_coin_accout_order_history_download_link(self, **params):
+        """Deprecated misspelled alias of
+        :meth:`futures_coin_account_order_history_download_link`."""
+        return self.futures_coin_account_order_history_download_link(**params)
+
     def futures_coin_get_open_orders(self, **params):
         """Get all open orders on a symbol.
 
@@ -9025,11 +9048,11 @@ class Client(BaseClient):
         """
         if params.get("orderidlist"):
             params["orderidlist"] = quote(
-                convert_list_to_json_array(params["orderidlist"])
+                str(convert_list_to_json_array(params["orderidlist"]))
             )
         if params.get("origclientOrderidlist"):
             params["origclientorderidlist"] = quote(
-                convert_list_to_json_array(params["origclientorderidlist"])
+                str(convert_list_to_json_array(params["origclientorderidlist"]))
             )
         return self._request_futures_coin_api(
             "delete", "batchOrders", True, data=params
@@ -9222,7 +9245,7 @@ class Client(BaseClient):
             "get", "order/asyn", signed=True, data=params
         )
 
-    def futures_coin_accout_order_history_download_link(self, **params):
+    def futures_coin_account_order_history_download_link(self, **params):
         """Get futures order history download link by Id
 
         https://developers.binance.com/docs/derivatives/coin-margined-futures/account/rest-api/Get-Futures-Order-History-Download-Link-by-Id
@@ -14310,6 +14333,51 @@ class Client(BaseClient):
         :returns: Websocket message
         """
         return self._ws_api_request_sync("orderList.place.opoco", True, params)
+
+    def ws_session_logon(self, **params):
+        """Authenticate the spot WebSocket API connection with the client's API key.
+
+        Only Ed25519 keys are supported by Binance for this method. After a successful
+        logon the connection stays authenticated until ``ws_session_logout``.
+
+        https://developers.binance.com/docs/binance-spot-api-docs/websocket-api/session-authentication#log-in-with-api-key-user_data
+
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: Websocket message
+        """
+        return self._ws_api_request_sync("session.logon", True, params)
+
+    def ws_session_status(self, **params):
+        """Query the status of the spot WebSocket API connection (authenticated API key, if any).
+
+        https://developers.binance.com/docs/binance-spot-api-docs/websocket-api/session-authentication#query-session-status
+
+
+        :returns: Websocket message
+        """
+        return self._ws_api_request_sync("session.status", False, params)
+
+    def ws_session_logout(self, **params):
+        """Forget the API key previously authenticated on the spot WebSocket API connection.
+
+        https://developers.binance.com/docs/binance-spot-api-docs/websocket-api/session-authentication#log-out-of-the-session
+
+
+        :returns: Websocket message
+        """
+        return self._ws_api_request_sync("session.logout", False, params)
+
+    def ws_session_subscriptions(self, **params):
+        """List all user data stream subscriptions active on the spot WebSocket API connection.
+
+        https://developers.binance.com/docs/binance-spot-api-docs/websocket-api/user-data-stream-requests#session-subscriptions
+
+
+        :returns: Websocket message
+        """
+        return self._ws_api_request_sync("session.subscriptions", False, params)
 
     ####################################################
     # WS Futures Endpoints
@@ -19495,9 +19563,12 @@ class Client(BaseClient):
 
         :returns: API response
         """
-        return self._request_options_api(
-            "post", "stock/contract", signed=True, data=params
-        )
+        try:
+            return self._request_options_api(
+                "post", "stock/contract", signed=True, data=params
+            )
+        except BinanceRequestException as e:
+            return self._plain_text_response(e)
 
     def margin_v1_post_portfolio_margin_call_level(self, **params):
         """
@@ -19551,9 +19622,12 @@ class Client(BaseClient):
 
         :returns: API response
         """
-        return self._request_papi_api(
-            "post", "um/stock/contract", signed=True, data=params, version=1
-        )
+        try:
+            return self._request_papi_api(
+                "post", "um/stock/contract", signed=True, data=params, version=1
+            )
+        except BinanceRequestException as e:
+            return self._plain_text_response(e)
 
     def margin_v1_post_portfolio_delta_mode(self, **params):
         """

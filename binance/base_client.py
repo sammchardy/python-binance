@@ -5,6 +5,7 @@ from typing import Dict, Optional, List, Tuple, Union, Any
 
 import asyncio
 import hashlib
+import json
 import hmac
 import logging
 import time
@@ -427,8 +428,25 @@ class BaseClient:
                 sig_func = self._rsa_signature
             else:
                 sig_func = self._ed25519_signature
-        query_string = urlencode(data)
-        return sig_func(query_string)
+        # Structured values (e.g. the user data stream `filter`) are signed as
+        # compact JSON with sorted keys and are not url-encoded.
+        parts = []
+        for key, value in data.items():
+            if isinstance(value, (dict, list)):
+                value = json.dumps(value, separators=(",", ":"), sort_keys=True)
+                parts.append(f"{key}={value}")
+            else:
+                parts.append(urlencode({key: value}))
+        return sig_func("&".join(parts))
+
+    @staticmethod
+    def _plain_text_response(exc):
+        """Some endpoints (e.g. signing the TradFi agreement) answer with the plain
+        text ``SUCCESS`` instead of JSON. Turn that into a dict, re-raise otherwise."""
+        text = str(getattr(exc, "message", "")).replace("Invalid Response:", "").strip()
+        if text.upper() == "SUCCESS":
+            return {"msg": text}
+        raise exc
 
     async def _ws_futures_api_request(self, method: str, signed: bool, params: dict):
         """Send request and wait for response"""

@@ -115,6 +115,7 @@ class BinanceSocketManager:
         stream_url: Optional[str] = None,
         prefix: str = "ws/",
         is_binary: bool = False,
+        user_data_filter: Optional[dict] = None,
     ) -> KeepAliveWebsocket:
         conn_id = f"{BinanceSocketType.ACCOUNT}_{path}"
         if conn_id not in self._conns:
@@ -126,6 +127,7 @@ class BinanceSocketManager:
                 exit_coro=lambda p: self._exit_socket(conn_id),
                 is_binary=is_binary,
                 user_timeout=self._user_timeout,
+                user_data_filter=user_data_filter,
                 https_proxy=self._client.https_proxy,
                 max_queue_size=self._max_queue_size,
                 **self.ws_kwargs,
@@ -273,7 +275,12 @@ class BinanceSocketManager:
                 )
         return self._get_socket(socket_name)
 
-    def kline_socket(self, symbol: str, interval=AsyncClient.KLINE_INTERVAL_1MINUTE):
+    def kline_socket(
+        self,
+        symbol: str,
+        interval=AsyncClient.KLINE_INTERVAL_1MINUTE,
+        timezone_offset: Optional[str] = None,
+    ):
         """Start a websocket for symbol kline data
 
         https://github.com/binance-exchange/binance-official-api-docs/blob/master/web-socket-streams.md#klinecandlestick-streams
@@ -282,6 +289,8 @@ class BinanceSocketManager:
         :type symbol: str
         :param interval: Kline interval, default KLINE_INTERVAL_1MINUTE
         :type interval: str
+        :param timezone_offset: optional - kline timezone offset, e.g. "+08:00" (klines open/close on UTC+8 boundaries)
+        :type timezone_offset: str
 
         :returns: connection key string if successful, False otherwise
 
@@ -315,6 +324,10 @@ class BinanceSocketManager:
             }
         """
         path = f"{symbol.lower()}@kline_{interval}"
+        if timezone_offset:
+            # e.g. "+08:00" -> <symbol>@kline_<interval>@+08:00 (the only offset
+            # Binance currently supports)
+            path = f"{path}@{timezone_offset}"
         return self._get_socket(path)
 
     def kline_futures_socket(
@@ -1170,11 +1183,17 @@ class BinanceSocketManager:
             path, prefix="stream?", futures_type=futures_type, category=category
         )
 
-    def user_socket(self):
+    def user_socket(self, filter: Optional[dict] = None):
         """Start a websocket for user data
 
         https://github.com/binance-exchange/binance-official-api-docs/blob/master/user-data-stream.md
         https://binance-docs.github.io/apidocs/spot/en/#listen-key-spot
+
+        :param filter: optional - only deliver matching events, keyed by event type
+            (``e``), symbol (``s``), asset (``a``) and execution type (``x``), e.g.
+            ``{"e": ["executionReport"], "s": ["BTCUSDT"], "x": ["TRADE"]}``. See
+            https://developers.binance.com/docs/binance-spot-api-docs/websocket-api/user-data-stream-requests#user-data-stream-subscription-filters
+        :type filter: dict
 
         :returns: connection key string if successful, False otherwise
 
@@ -1185,7 +1204,9 @@ class BinanceSocketManager:
             stream_url = self.STREAM_TESTNET_URL
         elif self.demo:
             stream_url = self.STREAM_DEMO_URL
-        return self._get_account_socket("user", stream_url=stream_url)
+        return self._get_account_socket(
+            "user", stream_url=stream_url, user_data_filter=filter
+        )
 
     def futures_user_socket(self):
         """Start a websocket for futures user data
@@ -1652,6 +1673,7 @@ class ThreadedWebsocketManager(ThreadedApiManager):
         callback: Callable,
         symbol: str,
         interval=AsyncClient.KLINE_INTERVAL_1MINUTE,
+        timezone_offset: Optional[str] = None,
     ) -> str:
         return self._start_async_socket(
             callback=callback,
@@ -1659,6 +1681,7 @@ class ThreadedWebsocketManager(ThreadedApiManager):
             params={
                 "symbol": symbol,
                 "interval": interval,
+                "timezone_offset": timezone_offset,
             },
         )
 
@@ -1954,9 +1977,13 @@ class ThreadedWebsocketManager(ThreadedApiManager):
             params={"streams": streams, "futures_type": futures_type},
         )
 
-    def start_user_socket(self, callback: Callable) -> str:
+    def start_user_socket(
+        self, callback: Callable, filter: Optional[dict] = None
+    ) -> str:
         return self._start_async_socket(
-            callback=callback, socket_name="user_socket", params={}
+            callback=callback,
+            socket_name="user_socket",
+            params={"filter": filter} if filter else {},
         )
 
     def start_futures_user_socket(self, callback: Callable) -> str:

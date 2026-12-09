@@ -13,6 +13,8 @@ lint.ignore = [
     "RUF010","RUF100","S102","S110",
     "SIM102","SIM117","SIM118","SIM401",
     "TRY002","TRY004","TRY201",
+    # Newer preview rules flagged in existing code (fix gradually)
+    "FURB110","PLC2801","PLW0108","PT012","RUF069","SIM110",
 ]
 exclude = ["generate_llms_txt.py"]
 

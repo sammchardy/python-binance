@@ -1,19 +1,19 @@
 # python-binance — Full Method Reference
 
-> Auto-generated reference for all 879 public methods in python-binance.
+> Auto-generated reference for all 885 public methods in python-binance.
 > For a concise overview, see llms.txt.
 
 ## Table of Contents
 
 - [Convert](#convert) (2 methods)
-- [Futures Coin-M](#futures-coin-m) (71 methods)
-- [Futures USD-M](#futures-usd-m) (111 methods)
+- [Futures Coin-M](#futures-coin-m) (72 methods)
+- [Futures USD-M](#futures-usd-m) (112 methods)
 - [Gift Card](#gift-card) (6 methods)
 - [Margin](#margin) (242 methods)
 - [Options](#options) (48 methods)
 - [Portfolio Margin](#portfolio-margin) (116 methods)
 - [Spot / General](#spot--general) (206 methods)
-- [WebSocket API](#websocket-api) (53 methods)
+- [WebSocket API](#websocket-api) (57 methods)
 - [WebSocket Futures](#websocket-futures) (24 methods)
 
 ## Convert
@@ -26,10 +26,11 @@
 - `client.futures_coin_account()` — Get current account information.
 - `client.futures_coin_account_balance()` — Get futures account balance
 - `client.futures_coin_account_order_history_download(startTime, endTime, recvWindow)` — Get Download Id For Futures Order History
+- `client.futures_coin_account_order_history_download_link(downloadId, recvWindow)` — Get futures order history download link by Id
 - `client.futures_coin_account_trade_history_download(startTime, endTime)` — Get Download Id For Futures Trade History (USER_DATA)
 - `client.futures_coin_account_trade_history_download_link(downloadId)` — Get futures trade download link by Id
 - `client.futures_coin_account_trades()` — Get trades for the authenticated account and symbol.
-- `client.futures_coin_accout_order_history_download_link(downloadId, recvWindow)` — Get futures order history download link by Id
+- `client.futures_coin_accout_order_history_download_link()` — Deprecated misspelled alias of :meth:`futures_coin_account_order_history_download_link`.
 - `client.futures_coin_aggregate_trades()` — Get compressed, aggregate trades. Trades that fill at the time, from the same order, with the same price will have th...
 - `client.futures_coin_basis()` — Get future basis of a specific symbol
 - `client.futures_coin_cancel_algo_order(algoId, clientAlgoId, recvWindow)` — Cancel an active COIN-M algo order.
@@ -205,6 +206,7 @@
 - `client.futures_v1_post_convert_accept_quote(params)`
 - `client.futures_v1_post_convert_get_quote(params)`
 - `client.futures_v1_post_fee_burn(params)`
+- `client.futures_v1_post_stock_contract(recvWindow)` — Sign the TradFi-Perps agreement contract (USD-M futures).
 - `client.futures_v1_put_batch_order(params)`
 - `client.futures_v1_put_batch_orders(params)`
 - `client.futures_v3_get_account(recvWindow)` — Get current USD-M account information (V3). Only returns symbols with positions or open orders.
@@ -897,6 +899,10 @@
 - `client.ws_order_market_buy(symbol, quantity, quoteOrderQty, newClientOrderId, newOrderRespType, recvWindow)` — Send in a new market buy order
 - `client.ws_order_market_sell(symbol, quantity, quoteOrderQty, newClientOrderId, newOrderRespType, recvWindow)` — Send in a new market sell order
 - `client.ws_ping()` — Test connectivity to the WebSocket API.
+- `client.ws_session_logon(recvWindow)` — Authenticate the spot WebSocket API connection with the client's API key. Only Ed25519 keys are supported by Binance ...
+- `client.ws_session_logout()` — Forget the API key previously authenticated on the spot WebSocket API connection.
+- `client.ws_session_status()` — Query the status of the spot WebSocket API connection (authenticated API key, if any).
+- `client.ws_session_subscriptions()` — List all user data stream subscriptions active on the spot WebSocket API connection.
 
 ## WebSocket Futures
 
