@@ -23,7 +23,7 @@ Welcome to python-binance v1.0.38
 
 This is an unofficial Python wrapper for the `Binance exchange REST API v3 <https://binance-docs.github.io/apidocs/spot/en>`_.
 
-If you came here looking for the `Binance exchange <https://accounts.binance.com/register?ref=PGDFCE46>`_ to purchase cryptocurrencies, then `go here <https://accounts.binance.com/register?ref=PGDFCE46>`_.
+If you came here looking for the `Binance exchange <https://accounts.binance.com/register?ref=CCXTCOM>`_ to purchase cryptocurrencies, then `go here <https://accounts.binance.com/register?ref=CCXTCOM>`_.
 If you want to automate interactions with Binance stick around.
 
 .. |ico1| image:: https://avatars.githubusercontent.com/u/31901609?s=48&v=4
@@ -100,7 +100,7 @@ converted to use Asynchronous Context Managers. See examples in the Async sectio
 Quick Start
 -----------
 
-`Register an account with Binance <https://accounts.binance.com/register?ref=PGDFCE46>`_.
+`Register an account with Binance <https://accounts.binance.com/register?ref=CCXTCOM>`_.
 
 `Generate an API Key <https://www.binance.com/en/my/settings/api-management>`_ and assign relevant permissions.
 
