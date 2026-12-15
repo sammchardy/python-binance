@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Inspect saved Binance spot klines</title>
+    <style>
+      body { max-width: 72rem; margin: 1rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui, sans-serif; }
+      h1 { font-size: 1.3rem; }
+      input, select { max-width: 100%; font: inherit; }
+      #chart { height: clamp(340px, 65vh, 720px); }
+    </style>
+  </head>
+  <body>
+    <h1>Inspect saved Binance spot klines</h1>
+    <label>Historical JSON <input id="file" type="file" accept=".json"></label>
+    <label>Volume
+      <select id="unit" disabled>
+        <option value="5">Base asset</option>
+        <option value="7">Quote asset</option>
+      </select>
+    </label>
+    <p id="status" role="status">Choose a JSON file from save_historical_data.py.</p>
+    <p>Price levels show estimated volume across each candle's range.</p>
+    <div id="chart"></div>
+
+    <script type="module">
+      import { createDingerChart } from 'dinger-charts';
+      import 'dinger-charts/style.css';
+
+      const file = document.querySelector('#file');
+      const unit = document.querySelector('#unit');
+      const status = document.querySelector('#status');
+      const chart = createDingerChart(document.querySelector('#chart'), {
+        view: 'heatmap', timeZone: 'UTC', pricePrecision: 8, observations: false,
+      });
+      let klines = [];
+
+      function parse(text) {
+        const rows = JSON.parse(text);
+        if (!Array.isArray(rows) || !rows.length) throw new Error('Expected a non-empty kline array.');
+        return rows.map((row, i) => {
+          if (!Array.isArray(row) || row.length !== 12 ||
+              !Number.isSafeInteger(row[0]) || (i > 0 && row[0] <= rows[i - 1][0])) {
+            throw new Error('Invalid kline or open time at row ' + (i + 1));
+          }
+          const values = [1, 2, 3, 4, 5, 7].map(index => {
+            const value = row[index];
+            if ((typeof value !== 'string' && typeof value !== 'number') ||
+                String(value).trim() === '' || !Number.isFinite(Number(value))) {
+              throw new Error('Invalid price or volume at row ' + (i + 1));
+            }
+            return Number(value);
+          });
+          const [open, high, low, close, base, quote] = values;
+          return { timestamp: row[0], open, high, low, close, base, quote };
+        });
+      }
+
+      function render() {
+        const base = unit.value === '5';
+        const bars = klines.map(({ base: quantity, quote, ...bar }) => ({
+          ...bar, volume: base ? quantity : quote,
+        }));
+        chart.setOptions({ volumeUnit: base ? 'base' : 'quote' });
+        chart.setData(bars).fitContent();
+        status.textContent = bars.length + ' candles from ' + new Date(bars[0].timestamp).toISOString();
+      }
+
+      unit.addEventListener('change', render);
+      file.addEventListener('change', async () => {
+        const input = file.files[0];
+        if (!input) return;
+        file.disabled = unit.disabled = true;
+        try {
+          klines = parse(await input.text());
+          render();
+          unit.disabled = false;
+        } catch (error) {
+          klines = [];
+          chart.setData([]);
+          status.textContent = 'Cannot display file. ' + error.message;
+        } finally {
+          file.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
