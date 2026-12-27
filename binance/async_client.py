@@ -14,10 +14,10 @@ from binance.exceptions import (
     NotImplementedException,
 )
 from binance.helpers import (
+    _next_kline_start_time,
     convert_list_to_json_array,
     convert_ts_str,
     get_loop,
-    interval_to_milliseconds,
 )
 from .base_client import BaseClient
 from .client import Client
@@ -545,9 +545,6 @@ class AsyncClient(BaseClient):
         # init our list
         output_data = []
 
-        # convert interval to useful value in seconds
-        timeframe = interval_to_milliseconds(interval)
-
         # establish first available start timestamp
         start_ts = convert_ts_str(start_str)
         if start_ts is not None:
@@ -588,9 +585,7 @@ class AsyncClient(BaseClient):
                 # exit the while loop
                 break
 
-            # set our start timestamp using the last value in the array
-            # and increment next call by our timeframe
-            start_ts = temp_data[-1][0] + timeframe
+            start_ts = _next_kline_start_time(temp_data[-1], interval)
 
             # exit loop if we reached end_ts before reaching <limit> klines
             if end_ts and start_ts >= end_ts:
@@ -636,9 +631,6 @@ class AsyncClient(BaseClient):
         limit=1000,
         klines_type: HistoricalKlinesType = HistoricalKlinesType.SPOT,
     ):
-        # convert interval to useful value in seconds
-        timeframe = interval_to_milliseconds(interval)
-
         # if a start time was passed convert it
         start_ts = convert_ts_str(start_str)
 
@@ -677,8 +669,7 @@ class AsyncClient(BaseClient):
                 # exit the while loop
                 break
 
-            # increment next call by our timeframe
-            start_ts = output_data[-1][0] + timeframe
+            start_ts = _next_kline_start_time(output_data[-1], interval)
 
             # exit loop if we reached end_ts before reaching <limit> klines
             if end_ts and start_ts >= end_ts:
