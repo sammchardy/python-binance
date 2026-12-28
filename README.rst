@@ -21,7 +21,7 @@ Welcome to python-binance v1.0.38
     :target: https://t.me/python_binance
 
 
-This is an unofficial Python wrapper for the `Binance exchange REST API v3 <https://binance-docs.github.io/apidocs/spot/en>`_.
+This is an unofficial Python wrapper for the `Binance exchange REST API v3 <https://github.com/binance/binance-spot-api-docs/blob/master/rest-api.md>`_.
 
 If you came here looking for the `Binance exchange <https://accounts.binance.com/register?ref=CCXTCOM>`_ to purchase cryptocurrencies, then `go here <https://accounts.binance.com/register?ref=CCXTCOM>`_.
 If you want to automate interactions with Binance stick around.
@@ -90,7 +90,7 @@ Upgrading to v1.0.0+
 --------------------
 
 The breaking changes include the migration from wapi to sapi endpoints which related to the
-wallet endpoints detailed in the `Binance Docs <https://binance-docs.github.io/apidocs/spot/en/#wallet-endpoints>`_
+wallet endpoints detailed in the `Binance Docs <https://github.com/binance/binance-connector-python/blob/master/clients/wallet/README.md#documentation>`_
 
 The other breaking change is for websocket streams and the Depth Cache Manager which have been
 converted to use Asynchronous Context Managers. See examples in the Async section below or view the
