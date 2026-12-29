@@ -82,9 +82,8 @@ class Client(BaseClient):
         if data is not None:
             del kwargs["data"]
 
-        if (
-            signed and self.PRIVATE_KEY and data
-        ):  # handle issues with signing using eddsa/rsa and POST requests
+        # Batch orders already have a complete form body.
+        if signed and self.PRIVATE_KEY and data and not isinstance(data, str):
             dict_data = Client.convert_to_dict(data)
             signature = dict_data["signature"] if "signature" in dict_data else None
             if signature:
@@ -8043,12 +8042,7 @@ class Client(BaseClient):
         the url encoding is done on the special query param, batchOrders, in the early stage.
 
         """
-        for order in params["batchOrders"]:
-            if "newClientOrderId" not in order:
-                order["newClientOrderId"] = self.CONTRACT_ORDER_PREFIX + self.uuid22()
-        query_string = urlencode(params)
-        query_string = query_string.replace("%27", "%22")
-        params["batchOrders"] = query_string[12:]
+        params["batchOrders"] = self._encode_batch_orders(params["batchOrders"])
         return self._request_futures_api(
             "post", "batchOrders", True, data=params, force_params=True
         )
@@ -8836,14 +8830,10 @@ class Client(BaseClient):
         the url encoding is done on the special query param, batchOrders, in the early stage.
 
         """
-        for order in params["batchOrders"]:
-            if "newClientOrderId" not in order:
-                order["newClientOrderId"] = self.CONTRACT_ORDER_PREFIX + self.uuid22()
-        query_string = urlencode(params)
-        query_string = query_string.replace("%27", "%22")
-        params["batchOrders"] = query_string[12:]
-
-        return self._request_futures_coin_api("post", "batchOrders", True, data=params)
+        params["batchOrders"] = self._encode_batch_orders(params["batchOrders"])
+        return self._request_futures_coin_api(
+            "post", "batchOrders", True, data=params, force_params=True
+        )
 
     def futures_coin_modify_order(self, **params):
         """Modify an existing order. Currently only LIMIT order modification is supported.

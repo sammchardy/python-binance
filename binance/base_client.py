@@ -524,6 +524,13 @@ class BaseClient:
     def uuid22(length=22):
         return format(random.getrandbits(length * 4), "x")
 
+    def _encode_batch_orders(self, orders: List[Dict]) -> str:
+        """Encode only the JSON array, leaving other request parameters separate."""
+        for order in orders:
+            if "newClientOrderId" not in order:
+                order["newClientOrderId"] = self.CONTRACT_ORDER_PREFIX + self.uuid22()
+        return _urlencode.quote_plus(json.dumps(orders, separators=(",", ":")))
+
     @staticmethod
     def _order_params(data: Dict) -> List[Tuple[str, str]]:
         """Convert params to list with signature as last element
