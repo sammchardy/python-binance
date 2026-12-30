@@ -286,6 +286,41 @@ async def test_new_endpoint_request_async(name, http_method, url):
         await client.close_connection()
 
 
+DELIST_ENDPOINTS = [
+    (
+        "get_margin_delist_schedule",
+        "https://api.binance.com/sapi/v1/margin/delist-schedule",
+    ),
+    (
+        "get_spot_delist_schedule",
+        "https://api.binance.com/sapi/v1/spot/delist-schedule",
+    ),
+]
+
+
+@pytest.mark.parametrize("name,url", DELIST_ENDPOINTS)
+def test_delist_schedule_url(name, url):
+    client = Client("api_key", "api_secret", ping=False)
+    with requests_mock.mock() as m:
+        m.get(requests_mock.ANY, json=[])
+        getattr(client, name)()
+    assert m.last_request.url.split("?")[0] == url
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name,url", DELIST_ENDPOINTS)
+async def test_delist_schedule_url_async(name, url):
+    client = AsyncClient("api_key", "api_secret")
+    try:
+        with aioresponses() as m:
+            m.get(re.compile(".*"), payload=[])
+            await getattr(client, name)()
+        ((_, requested),) = m.requests.keys()
+        assert str(requested).split("?")[0] == url
+    finally:
+        await client.close_connection()
+
+
 def _opo_params(price):
     return {
         "symbol": SYMBOL,
