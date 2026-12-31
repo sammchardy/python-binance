@@ -1,3 +1,5 @@
+from urllib.parse import parse_qsl
+
 import re
 import requests_mock
 import pytest
@@ -161,7 +163,7 @@ async def test_spot_id_async():
     with aioresponses() as m:
 
         def handler(url, **kwargs):
-            client_order_id = kwargs["data"][0][1]
+            client_order_id = dict(parse_qsl(kwargs["data"]))["newClientOrderId"]
             assert client_order_id.startswith("x-TKT5PX2F")
 
         m.post(
@@ -184,7 +186,7 @@ async def test_spot_cancel_replace_id_async():
     with aioresponses() as m:
 
         def handler(url, **kwargs):
-            client_order_id = kwargs["data"][0][1]
+            client_order_id = dict(parse_qsl(kwargs["data"]))["newClientOrderId"]
             assert client_order_id.startswith("x-TKT5PX2F")
 
         m.post(
@@ -205,7 +207,7 @@ async def test_swap_id_async():
     with aioresponses() as m:
 
         def handler(url, **kwargs):
-            assert "x-cvBPrNm9" in kwargs["data"][0][1]
+            assert "x-cvBPrNm9" in kwargs["data"]
 
         url_pattern = re.compile(r"https://fapi\.binance\.com/fapi/v1/order")
         m.post(
@@ -225,7 +227,7 @@ async def test_swap_trigger_id_async():
     with aioresponses() as m:
 
         def handler(url, **kwargs):
-            assert "x-cvBPrNm9" in kwargs["data"][1][1]
+            assert "x-cvBPrNm9" in kwargs["data"]
 
         url_pattern = re.compile(r"https://fapi\.binance\.com/fapi/v1/algoOrder")
         m.post(
@@ -245,8 +247,7 @@ async def test_swap_trigger_endpoint_id_async():
     with aioresponses() as m:
 
         def handler(url, **kwargs):
-            # print(kwargs["data"])
-            assert "x-cvBPrNm9" in kwargs["data"][1][1]
+            assert "x-cvBPrNm9" in kwargs["data"]
 
         url_pattern = re.compile(r"https://fapi\.binance\.com/fapi/v1/algoOrder")
         m.post(
@@ -266,7 +267,7 @@ async def test_papi_um_id_async():
     with aioresponses() as m:
 
         def handler(url, **kwargs):
-            client_order_id = kwargs["data"][0][1]
+            client_order_id = dict(parse_qsl(kwargs["data"]))["newClientOrderId"]
             assert client_order_id.startswith("x-cvBPrNm9")
 
         m.post(
@@ -287,7 +288,7 @@ async def test_papi_cm_id_async():
     with aioresponses() as m:
 
         def handler(url, **kwargs):
-            client_order_id = kwargs["data"][0][1]
+            client_order_id = dict(parse_qsl(kwargs["data"]))["newClientOrderId"]
             assert client_order_id.startswith("x-cvBPrNm9")
 
         m.post(
@@ -308,7 +309,7 @@ async def test_coin_id_async():
     with aioresponses() as m:
 
         def handler(url, **kwargs):
-            client_order_id = kwargs["data"][0][1]
+            client_order_id = dict(parse_qsl(kwargs["data"]))["newClientOrderId"]
             assert client_order_id.startswith("x-cvBPrNm9")
 
         m.post(
@@ -329,7 +330,7 @@ async def test_spot_oco_id():
     with aioresponses() as m:
 
         def handler(url, **kwargs):
-            client_order_id = kwargs["data"][0][1]
+            client_order_id = dict(parse_qsl(kwargs["data"]))["listClientOrderId"]
             assert client_order_id.startswith("x-TKT5PX2F")
 
         m.post(

@@ -8,6 +8,7 @@ import hashlib
 import json
 import hmac
 import logging
+import re
 import time
 from decimal import Decimal
 from Crypto.PublicKey import RSA, ECC
@@ -20,6 +21,16 @@ from urllib.parse import quote, unquote, urlencode
 from binance.ws.websocket_api import WebsocketAPI
 
 from .helpers import get_loop
+
+_ENCODED = re.compile("%[0-9A-Fa-f]{2}")
+# params that are url-encoded before the request is signed
+_PRE_ENCODED_PARAMS = (
+    "batchOrders",
+    "orders",
+    "orderidlist",
+    "origclientorderidlist",
+    "signature",
+)
 
 
 class BaseClient:
@@ -413,7 +424,14 @@ class BaseClient:
                 sig_func = self._rsa_signature
             else:
                 sig_func = self._ed25519_signature
-        query_string = "&".join([f"{d[0]}={_urlencode.quote(d[1]) if d[0] == 'symbol' else d[1]}" for d in self._order_params(data)])
+        params = self._order_params(data)
+        if uri_encode:
+            query_string = self._encode_signed_params(params)
+        else:
+            query_string = "&".join(
+                f"{key}={_urlencode.quote(value) if key == 'symbol' else value}"
+                for key, value in params
+            )
         res = sig_func(query_string)
         return self.encode_uri_component(res) if uri_encode else res
 
@@ -561,6 +579,22 @@ class BaseClient:
         return self._encode_json_param(orders)
 
     @staticmethod
+    def _encode_signed_params(params: List[Tuple[str, str]]) -> str:
+        """Percent-encode the parameters of a signed request
+
+        Binance checks the signature against the encoded payload, so the string that is
+        signed has to be the string that is sent. The lists of batch requests and the
+        signature are encoded already. Any other value is always encoded: skipping one
+        because it contains e.g. "%20" would let its "&" add parameters to the request.
+        """
+        return "&".join(
+            f"{key}={value}"
+            if key in _PRE_ENCODED_PARAMS and _ENCODED.search(value)
+            else f"{key}={quote(value, safe='')}"
+            for key, value in params
+        )
+
+    @staticmethod
     def _encode_json_param(value) -> str:
         """Encode a list parameter as url-encoded JSON
 
@@ -667,8 +701,13 @@ class BaseClient:
             for i in reversed(null_args):
                 del kwargs["data"][i]
 
+        if signed:
+            # send exactly what was signed
+            kwargs["data"] = self._encode_signed_params(kwargs["data"])  # type: ignore
+            if method == "get" or force_params:
+                kwargs["params"] = kwargs.pop("data")
         # if get request assign data array to params value for requests lib
-        if data and (method == "get" or force_params):
+        elif data and (method == "get" or force_params):
             kwargs["params"] = "&".join(
                 "%s=%s" % (data[0], _urlencode.quote(data[1]) if data[0] == 'symbol' else data[1]) for data in kwargs["data"]
             )

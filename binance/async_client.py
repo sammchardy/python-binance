@@ -1,7 +1,6 @@
 import asyncio
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
-from urllib.parse import urlencode
 import time
 import warnings
 import aiohttp
@@ -157,16 +156,6 @@ class AsyncClient(BaseClient):
         data = kwargs.get("data")
         if data is not None:
             del kwargs["data"]
-
-        if (
-            signed and self.PRIVATE_KEY and data and not isinstance(data, str)
-        ):  # handle issues with signing using eddsa/rsa and POST requests
-            dict_data = Client.convert_to_dict(data)
-            signature = dict_data["signature"] if "signature" in dict_data else None
-            if signature:
-                del dict_data["signature"]
-            url_encoded_data = urlencode(dict_data)
-            data = f"{url_encoded_data}&signature={signature}"
 
         # Remove proxies from kwargs since aiohttp uses 'proxy' parameter instead
         kwargs.pop('proxies', None)

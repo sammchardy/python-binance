@@ -1,4 +1,4 @@
-"""Batch order requests, checked as they arrive on the wire.
+"""Signed requests, checked as they arrive on the wire.
 
 A local server decodes the request the way Binance does: the signature is verified
 over the raw payload, then the payload is url-decoded once and the list parameter
@@ -9,12 +9,14 @@ import hashlib
 import hmac
 import json
 import threading
+from base64 import b64decode
 from decimal import Decimal
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qsl, unquote
 
 import pytest
 from Crypto.PublicKey import ECC
+from Crypto.Signature import eddsa
 
 from binance.async_client import AsyncClient
 from binance.client import Client
@@ -38,7 +40,7 @@ def server():
             self.end_headers()
             self.wfile.write(b"[]")
 
-        do_POST = do_DELETE = _handle
+        do_GET = do_PUT = do_POST = do_DELETE = _handle
 
         def log_message(self, *args):
             pass
@@ -57,6 +59,7 @@ def _point_at(client, server):
     client.FUTURES_URL = f"{base}/fapi"
     client.FUTURES_COIN_URL = f"{base}/dapi"
     client.OPTIONS_URL = f"{base}/eapi"
+    client.API_URL = f"{base}/api"
 
 
 async def _send(is_async, server, method, client_kwargs=None, **params):
@@ -188,3 +191,45 @@ def test_small_numbers_are_not_sent_in_scientific_notation():
     ]
     sent = json.loads(unquote(Client._encode_json_param(orders)))
     assert sent == [{"quantity": "0.00001", "price": "0.0000001", "stopPrice": "1.5"}]
+
+
+# values that are changed by url encoding, and one that must stay a plus sign
+@is_async
+@pytest.mark.parametrize(
+    "value",
+    ["a:b/c", "a b", "a+b", "a&b=c", "\u00e9", "~.-_", "50%25", "a%20&side=SELL"],
+)
+@pytest.mark.parametrize(
+    "method,param",
+    [
+        ("create_order", "newClientOrderId"),  # POST
+        ("get_order", "origClientOrderId"),  # GET
+        ("cancel_order", "origClientOrderId"),  # DELETE
+    ],
+)
+@pytest.mark.asyncio
+async def test_special_characters_are_signed_as_sent(
+    server, is_async, method, param, value
+):
+    raw = await _send(is_async, server, method, symbol="BTCUSDT", **{param: value})
+    assert _decode(raw)[param] == value
+
+
+@is_async
+@pytest.mark.asyncio
+async def test_special_characters_are_signed_as_sent_with_private_key(
+    server, is_async
+):
+    key = ECC.generate(curve="ed25519")
+    raw = await _send(
+        is_async,
+        server,
+        "create_order",
+        {"private_key": key.export_key(format="PEM")},
+        symbol="BTCUSDT",
+        newClientOrderId="a:b c",
+    )
+    payload, _, signature = raw.rpartition("&signature=")
+    verifier = eddsa.new(key.public_key(), "rfc8032")
+    verifier.verify(payload.encode(), b64decode(unquote(signature)))
+    assert dict(parse_qsl(payload))["newClientOrderId"] == "a:b c"
