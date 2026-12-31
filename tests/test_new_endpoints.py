@@ -131,21 +131,6 @@ MOCKED_ENDPOINTS = [
     ("options_bill", "GET", "https://eapi.binance.com/eapi/v1/bill"),
     # margin
     (
-        "margin_v2_post_margin_listen_key",
-        "POST",
-        "https://api.binance.com/sapi/v2/margin/listen-key",
-    ),
-    (
-        "margin_v2_put_margin_listen_key",
-        "PUT",
-        "https://api.binance.com/sapi/v2/margin/listen-key",
-    ),
-    (
-        "margin_v2_delete_margin_listen_key",
-        "DELETE",
-        "https://api.binance.com/sapi/v2/margin/listen-key",
-    ),
-    (
         "margin_v1_get_margin_oto_open_order_list",
         "GET",
         "https://api.binance.com/sapi/v1/margin/oto/openOrderList",

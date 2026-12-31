@@ -1,5 +1,26 @@
 Changelog
 
+Unreleased
+^^^^^^^^^^
+
+**Added**
+
+- feat: ``margin_socket`` and ``isolated_margin_socket`` switch to the v2 margin user data stream for accounts Binance has migrated (error -3086), ``margin_socket(use_v2=True)`` opts in
+- feat: portfolio margin COIN-M algo orders (``papi_v1_*_cm_algo_*``), which replace the conditional order endpoints deprecated on 2026-12-16
+- feat: ``margin_v2_get_margin_capital_flow``, ``margin_v2_get_portfolio_retail_collateral_rate`` and ``margin_v1_post_capital_withdraw_cancel``
+- feat: BFUSD, RWUSD, on-chain yields, soft staking, options listen key and other missing endpoints (see Endpoints.md)
+
+**Changed**
+
+- the margin loan, repay, transfer, dust, asset and pair methods call the endpoints that replaced the ones Binance removed on 2024-03-31
+- methods whose endpoint was retired without a drop-in replacement raise a ``DeprecationWarning`` that names the alternative
+
+**Fixed**
+
+- fix: margin sockets stopped receiving events after 24 hours because the listenToken was never renewed
+- fix: ``margin_v2_*_margin_listen_key`` sent a signature that these endpoints do not take
+- fix: wrong paths in ``enable_fast_withdraw_switch``, ``disable_fast_withdraw_switch`` and ``futures_v1_*_batch_order``, wrong HTTP method in ``papi_v1_post_ping``
+
 v1.0.38 - 2026-12-09
 ^^^^^^^^^^^^^^^^^^^^
 

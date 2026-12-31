@@ -9,6 +9,7 @@ import json
 import hmac
 import logging
 import time
+import warnings
 from Crypto.PublicKey import RSA, ECC
 from Crypto.Hash import SHA256
 from Crypto.Signature import pkcs1_15, eddsa
@@ -519,6 +520,21 @@ class BaseClient:
             del kwargs["data"]["version"]
             return version_override
         return version
+
+    @staticmethod
+    def _warn_deprecated_endpoint(message: str) -> None:
+        # stacklevel 3 points at the code that called the client method
+        warnings.warn(message, DeprecationWarning, stacklevel=3)
+
+    @staticmethod
+    def _first_match(items: Any, key: str, value: Optional[str]) -> Any:
+        """Pick one entry from a list endpoint that replaced a single-item endpoint."""
+        if not isinstance(items, list):
+            return items
+        for item in items:
+            if value is None or item.get(key) == value:
+                return item
+        return {}
 
     @staticmethod
     def uuid22(length=22):

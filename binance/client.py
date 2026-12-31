@@ -3227,6 +3227,10 @@ class Client(BaseClient):
         :raises: BinanceRequestException, BinanceAPIException
 
         """
+        self._warn_deprecated_endpoint(
+            "POST /api/v3/userDataStream was removed by Binance on 2026-02-20. "
+            "Use user_socket(), which subscribes through the WebSocket API."
+        )
         res = self._post("userDataStream", False, data={})
         return res["listenKey"]
 
@@ -3247,6 +3251,10 @@ class Client(BaseClient):
         :raises: BinanceRequestException, BinanceAPIException
 
         """
+        self._warn_deprecated_endpoint(
+            "PUT /api/v3/userDataStream was removed by Binance on 2026-02-20. "
+            "Use user_socket(), which subscribes through the WebSocket API."
+        )
         params = {"listenKey": listenKey}
         return self._put("userDataStream", False, data=params)
 
@@ -3267,6 +3275,10 @@ class Client(BaseClient):
         :raises: BinanceRequestException, BinanceAPIException
 
         """
+        self._warn_deprecated_endpoint(
+            "DELETE /api/v3/userDataStream was removed by Binance on 2026-02-20. "
+            "Use user_socket(), which subscribes through the WebSocket API."
+        )
         params = {"listenKey": listenKey}
         return self._delete(
             "userDataStream", False, data=params, version=self.PRIVATE_API_VERSION
@@ -3513,7 +3525,7 @@ class Client(BaseClient):
         """
         Query the historical information of user's margin account small-value asset conversion BNB.
 
-        https://binance-docs.github.io/apidocs/spot/en/#margin-dustlog-user_data
+        https://developers.binance.com/docs/wallet/asset/dust-log
 
         :param startTime: optional
         :type startTime: long
@@ -3578,12 +3590,13 @@ class Client(BaseClient):
             }
 
         """
-        return self._request_margin_api("get", "margin/dribblet", True, data=params)
+        params["accountType"] = "MARGIN"
+        return self._request_margin_api("get", "asset/dribblet", True, data=params)
 
     def get_margin_dust_assets(self, **params):
         """Get margin assets that can be converted into BNB.
 
-        https://binance-docs.github.io/apidocs/spot/en/#margin-dustlog-user_data
+        https://developers.binance.com/docs/wallet/asset/assets-can-convert-bnb
 
         :returns: API response
 
@@ -3606,12 +3619,13 @@ class Client(BaseClient):
             }
 
         """
-        return self._request_margin_api("get", "margin/dust", True, data=params)
+        params["accountType"] = "MARGIN"
+        return self._request_margin_api("post", "asset/dust-btc", True, data=params)
 
     def transfer_margin_dust(self, **params):
         """Convert dust assets to BNB.
 
-        https://binance-docs.github.io/apidocs/spot/en/#dust-transfer-trade
+        https://developers.binance.com/docs/wallet/asset/dust-transfer
 
         :returns: API response
 
@@ -3640,7 +3654,8 @@ class Client(BaseClient):
             }
 
         """
-        return self._request_margin_api("post", "margin/dust", True, data=params)
+        params["accountType"] = "MARGIN"
+        return self._request_margin_api("post", "asset/dust", True, data=params)
 
     def get_cross_margin_collateral_ratio(self, **params):
         """
@@ -3804,6 +3819,8 @@ class Client(BaseClient):
 
         https://developers.binance.com/docs/margin_trading/account/Query-Cross-Isolated-Margin-Capital-Flow
 
+        Deprecated by Binance on 2026-12-03, use margin_v2_get_margin_capital_flow() instead.
+
         :param asset: optional
         :type asset: str
         :param symbol: Required when querying isolated data
@@ -3849,7 +3866,7 @@ class Client(BaseClient):
     def get_margin_asset(self, **params):
         """Query cross-margin asset
 
-        https://binance-docs.github.io/apidocs/spot/en/#query-margin-asset-market_data
+        https://developers.binance.com/docs/margin_trading/market-data/Get-All-Margin-Assets
 
         :param asset: name of the asset
         :type asset: str
@@ -3874,12 +3891,13 @@ class Client(BaseClient):
         :raises: BinanceRequestException, BinanceAPIException
 
         """
-        return self._request_margin_api("get", "margin/asset", data=params)
+        res = self._request_margin_api("get", "margin/allAssets", data=params)
+        return self._first_match(res, "assetName", params.get("asset"))
 
     def get_margin_symbol(self, **params):
         """Query cross-margin symbol info
 
-        https://binance-docs.github.io/apidocs/spot/en/#query-cross-margin-pair-market_data
+        https://developers.binance.com/docs/margin_trading/market-data/Get-All-Cross-Margin-Pairs
 
         :param symbol: name of the symbol pair
         :type symbol: str
@@ -3906,7 +3924,8 @@ class Client(BaseClient):
         :raises: BinanceRequestException, BinanceAPIException
 
         """
-        return self._request_margin_api("get", "margin/pair", data=params)
+        res = self._request_margin_api("get", "margin/allPairs", data=params)
+        return self._first_match(res, "symbol", params.get("symbol"))
 
     def get_margin_all_assets(self, **params):
         """Get All Margin Assets (MARKET_DATA)
@@ -4011,6 +4030,10 @@ class Client(BaseClient):
         :raises: BinanceRequestException, BinanceAPIException
 
         """
+        self._warn_deprecated_endpoint(
+            "POST /sapi/v1/margin/isolated/create was discontinued by Binance in 2021. "
+            "The account is created by the first transfer into it."
+        )
         return self._request_margin_api(
             "post", "margin/isolated/create", signed=True, data=params
         )
@@ -4018,7 +4041,7 @@ class Client(BaseClient):
     def get_isolated_margin_symbol(self, **params):
         """Query isolated margin symbol info
 
-        https://binance-docs.github.io/apidocs/spot/en/#query-isolated-margin-symbol-user_data
+        https://developers.binance.com/docs/margin_trading/market-data/Get-All-Isolated-Margin-Symbol
 
         :param symbol: name of the symbol pair
         :type symbol: str
@@ -4044,9 +4067,10 @@ class Client(BaseClient):
         :raises: BinanceRequestException, BinanceAPIException
 
         """
-        return self._request_margin_api(
-            "get", "margin/isolated/pair", signed=True, data=params
+        res = self._request_margin_api(
+            "get", "margin/isolated/allPairs", signed=True, data=params
         )
+        return self._first_match(res, "symbol", params.get("symbol"))
 
     def get_all_isolated_margin_symbols(self, **params):
         """Query isolated margin symbol info for all pairs
@@ -4267,7 +4291,7 @@ class Client(BaseClient):
     def transfer_margin_to_spot(self, **params):
         """Execute transfer between cross-margin account and spot account.
 
-        https://binance-docs.github.io/apidocs/spot/en/#cross-margin-account-transfer-margin
+        https://developers.binance.com/docs/wallet/asset/user-universal-transfer
 
         :param asset: name of the asset
         :type asset: str
@@ -4291,15 +4315,15 @@ class Client(BaseClient):
         :raises: BinanceRequestException, BinanceAPIException
 
         """
-        params["type"] = 2
+        params["type"] = "MARGIN_MAIN"
         return self._request_margin_api(
-            "post", "margin/transfer", signed=True, data=params
+            "post", "asset/transfer", signed=True, data=params
         )
 
     def transfer_spot_to_margin(self, **params):
         """Execute transfer between spot account and cross-margin account.
 
-        https://binance-docs.github.io/apidocs/spot/en/#cross-margin-account-transfer-margin
+        https://developers.binance.com/docs/wallet/asset/user-universal-transfer
 
         :param asset: name of the asset
         :type asset: str
@@ -4323,9 +4347,9 @@ class Client(BaseClient):
         :raises: BinanceRequestException, BinanceAPIException
 
         """
-        params["type"] = 1
+        params["type"] = "MAIN_MARGIN"
         return self._request_margin_api(
-            "post", "margin/transfer", signed=True, data=params
+            "post", "asset/transfer", signed=True, data=params
         )
 
     def transfer_isolated_margin_to_spot(self, **params):
@@ -4358,6 +4382,11 @@ class Client(BaseClient):
         :raises: BinanceRequestException, BinanceAPIException
 
         """
+        self._warn_deprecated_endpoint(
+            "POST /sapi/v1/margin/isolated/transfer was removed by Binance on 2024-03-31. "
+            "Use make_universal_transfer() with MARGIN_ISOLATEDMARGIN or "
+            "ISOLATEDMARGIN_MARGIN and move funds through the cross-margin account."
+        )
         params["transFrom"] = "ISOLATED_MARGIN"
         params["transTo"] = "SPOT"
         return self._request_margin_api(
@@ -4394,6 +4423,11 @@ class Client(BaseClient):
         :raises: BinanceRequestException, BinanceAPIException
 
         """
+        self._warn_deprecated_endpoint(
+            "POST /sapi/v1/margin/isolated/transfer was removed by Binance on 2024-03-31. "
+            "Use make_universal_transfer() with MARGIN_ISOLATEDMARGIN or "
+            "ISOLATEDMARGIN_MARGIN and move funds through the cross-margin account."
+        )
         params["transFrom"] = "SPOT"
         params["transTo"] = "ISOLATED_MARGIN"
         return self._request_margin_api(
@@ -4403,7 +4437,7 @@ class Client(BaseClient):
     def get_isolated_margin_tranfer_history(self, **params):
         """Get transfers to isolated margin account.
 
-        https://binance-docs.github.io/apidocs/spot/en/#get-isolated-margin-transfer-history-user_data
+        https://developers.binance.com/docs/margin_trading/transfer/Get-Cross-Margin-Transfer-History
 
         :param asset: name of the asset
         :type asset: str
@@ -4459,14 +4493,22 @@ class Client(BaseClient):
         :raises: BinanceRequestException, BinanceAPIException
 
         """
+        if "symbol" in params:
+            params["isolatedSymbol"] = params.pop("symbol")
+        trans_from = params.pop("transFrom", None)
+        trans_to = params.pop("transTo", None)
+        if trans_from == "SPOT" or trans_to == "ISOLATED_MARGIN":
+            params["type"] = "ROLL_IN"
+        elif trans_from == "ISOLATED_MARGIN" or trans_to == "SPOT":
+            params["type"] = "ROLL_OUT"
         return self._request_margin_api(
-            "get", "margin/isolated/transfer", signed=True, data=params
+            "get", "margin/transfer", signed=True, data=params
         )
 
     def create_margin_loan(self, **params):
         """Apply for a loan in cross-margin or isolated-margin account.
 
-        https://binance-docs.github.io/apidocs/spot/en/#margin-account-borrow-margin
+        https://developers.binance.com/docs/margin_trading/borrow-and-repay/Margin-Account-Borrow-Repay
 
         :param asset: name of the asset
         :type asset: str
@@ -4497,14 +4539,16 @@ class Client(BaseClient):
         :raises: BinanceRequestException, BinanceAPIException
 
         """
-        return self._request_margin_api("post", "margin/loan", signed=True, data=params)
+        params["type"] = "BORROW"
+        params.setdefault("isIsolated", "FALSE")
+        return self._request_margin_api("post", "margin/borrow-repay", signed=True, data=params)
 
     def repay_margin_loan(self, **params):
         """Repay loan in cross-margin or isolated-margin account.
 
         If amount is more than the amount borrowed, the full loan will be repaid.
 
-        https://binance-docs.github.io/apidocs/spot/en/#margin-account-repay-margin
+        https://developers.binance.com/docs/margin_trading/borrow-and-repay/Margin-Account-Borrow-Repay
 
         :param asset: name of the asset
         :type asset: str
@@ -4535,8 +4579,10 @@ class Client(BaseClient):
         :raises: BinanceRequestException, BinanceAPIException
 
         """
+        params["type"] = "REPAY"
+        params.setdefault("isIsolated", "FALSE")
         return self._request_margin_api(
-            "post", "margin/repay", signed=True, data=params
+            "post", "margin/borrow-repay", signed=True, data=params
         )
 
     def create_margin_order(self, **params):
@@ -4816,7 +4862,7 @@ class Client(BaseClient):
 
         txId or startTime must be sent. txId takes precedence.
 
-        https://binance-docs.github.io/apidocs/spot/en/#query-loan-record-user_data
+        https://developers.binance.com/docs/margin_trading/borrow-and-repay/Query-Borrow-Repay
 
         :param asset: required
         :type asset: str
@@ -4853,14 +4899,15 @@ class Client(BaseClient):
         :raises: BinanceRequestException, BinanceAPIException
 
         """
-        return self._request_margin_api("get", "margin/loan", signed=True, data=params)
+        params["type"] = "BORROW"
+        return self._request_margin_api("get", "margin/borrow-repay", signed=True, data=params)
 
     def get_margin_repay_details(self, **params):
         """Query repay record
 
         txId or startTime must be sent. txId takes precedence.
 
-        https://binance-docs.github.io/apidocs/spot/en/#query-repay-record-user_data
+        https://developers.binance.com/docs/margin_trading/borrow-and-repay/Query-Borrow-Repay
 
         :param asset: required
         :type asset: str
@@ -4903,7 +4950,8 @@ class Client(BaseClient):
         :raises: BinanceRequestException, BinanceAPIException
 
         """
-        return self._request_margin_api("get", "margin/repay", signed=True, data=params)
+        params["type"] = "REPAY"
+        return self._request_margin_api("get", "margin/borrow-repay", signed=True, data=params)
 
     def get_cross_margin_data(self, **params):
         """Query Cross Margin Fee Data (USER_DATA)
@@ -5666,7 +5714,7 @@ class Client(BaseClient):
 
         """
         warnings.warn(
-            "POST /sapi/v1/userDataStream is deprecated and will be removed on 2026-02-20. "
+            "POST /sapi/v1/userDataStream was removed by Binance on 2026-02-20. "
             "Use the WebSocket API subscription method instead (create listenToken via POST /sapi/v1/userListenToken, "
             "then subscribe with userDataStream.subscribe.listenToken). "
             "The margin_socket() method now uses WebSocket API by default.",
@@ -5694,7 +5742,7 @@ class Client(BaseClient):
 
         """
         warnings.warn(
-            "PUT /sapi/v1/userDataStream is deprecated and will be removed on 2026-02-20. "
+            "PUT /sapi/v1/userDataStream was removed by Binance on 2026-02-20. "
             "Use the WebSocket API subscription method instead (create listenToken via POST /sapi/v1/userListenToken, "
             "then subscribe with userDataStream.subscribe.listenToken). "
             "The margin_socket() method now uses WebSocket API by default.",
@@ -5724,7 +5772,7 @@ class Client(BaseClient):
 
         """
         warnings.warn(
-            "DELETE /sapi/v1/userDataStream is deprecated and will be removed on 2026-02-20. "
+            "DELETE /sapi/v1/userDataStream was removed by Binance on 2026-02-20. "
             "Use the WebSocket API subscription method instead (create listenToken via POST /sapi/v1/userListenToken, "
             "then subscribe with userDataStream.subscribe.listenToken). "
             "The margin_socket() method now uses WebSocket API by default.",
@@ -5802,7 +5850,7 @@ class Client(BaseClient):
 
         """
         warnings.warn(
-            "POST /sapi/v1/userDataStream/isolated is deprecated and will be removed on 2026-02-20. "
+            "POST /sapi/v1/userDataStream/isolated was removed by Binance on 2026-02-20. "
             "Use the WebSocket API subscription method instead (create listenToken via POST /sapi/v1/userListenToken "
             "with isIsolated=true, then subscribe with userDataStream.subscribe.listenToken). "
             "The isolated_margin_socket() method now uses WebSocket API by default.",
@@ -5835,7 +5883,7 @@ class Client(BaseClient):
 
         """
         warnings.warn(
-            "PUT /sapi/v1/userDataStream/isolated is deprecated and will be removed on 2026-02-20. "
+            "PUT /sapi/v1/userDataStream/isolated was removed by Binance on 2026-02-20. "
             "Use the WebSocket API subscription method instead (create listenToken via POST /sapi/v1/userListenToken "
             "with isIsolated=true, then subscribe with userDataStream.subscribe.listenToken). "
             "The isolated_margin_socket() method now uses WebSocket API by default.",
@@ -5867,7 +5915,7 @@ class Client(BaseClient):
 
         """
         warnings.warn(
-            "DELETE /sapi/v1/userDataStream/isolated is deprecated and will be removed on 2026-02-20. "
+            "DELETE /sapi/v1/userDataStream/isolated was removed by Binance on 2026-02-20. "
             "Use the WebSocket API subscription method instead (create listenToken via POST /sapi/v1/userListenToken "
             "with isIsolated=true, then subscribe with userDataStream.subscribe.listenToken). "
             "The isolated_margin_socket() method now uses WebSocket API by default.",
@@ -8233,7 +8281,7 @@ class Client(BaseClient):
         :type reduceOnly: str
         :param activatePrice: optional - Used with TRAILING_STOP_MARKET orders
         :type activatePrice: decimal
-        :param callbackRate: optional - Used with TRAILING_STOP_MARKET orders, min 0.1, max 10
+        :param callbackRate: optional - Used with TRAILING_STOP_MARKET orders, min 0.1, max 20
         :type callbackRate: decimal
         :param clientAlgoId: optional - A unique id among open orders
         :type clientAlgoId: str
@@ -9559,7 +9607,7 @@ class Client(BaseClient):
 
         """
         return self._request_margin_api(
-            "post", "disableFastWithdrawSwitch", True, data=params
+            "post", "account/disableFastWithdrawSwitch", True, data=params
         )
 
     def enable_fast_withdraw_switch(self, **params):
@@ -9576,7 +9624,7 @@ class Client(BaseClient):
 
         """
         return self._request_margin_api(
-            "post", "enableFastWithdrawSwitch", True, data=params
+            "post", "account/enableFastWithdrawSwitch", True, data=params
         )
 
     """
@@ -9761,6 +9809,10 @@ class Client(BaseClient):
         :type recvWindow: int
 
         """
+        self._warn_deprecated_endpoint(
+            "POST /eapi/v1/transfer was disabled by Binance in 2023. "
+            "Use make_universal_transfer() with an OPTION transfer type instead."
+        )
         return self._request_options_api("post", "transfer", signed=True, data=params)
 
     def options_positions(self, **params):
@@ -10440,6 +10492,8 @@ class Client(BaseClient):
         :type fromAmount: decimal
         :param toAmount: EITHER - When specified, it is the amount you will be credited after the conversion
         :type toAmount: decimal
+        :param validTime: optional - how long the quote is valid, 10s or 30s, default 10s
+        :type validTime: str
 
         :param recvWindow: optional
         :type recvWindow: int
@@ -11228,6 +11282,10 @@ class Client(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "POST /papi/v1/um/conditional/order was deprecated by Binance on 2026-04-28. "
+            "Use papi_v1_post_um_algo_order() instead."
+        )
         if "newClientOrderId" not in params:
             params["newClientOrderId"] = self.CONTRACT_ORDER_PREFIX + self.uuid22()
         return self._request_papi_api(
@@ -11254,6 +11312,10 @@ class Client(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "POST /papi/v1/cm/conditional/order was deprecated by Binance on 2026-12-16. "
+            "Use papi_v1_post_cm_algo_order() instead."
+        )
         if "newClientOrderId" not in params:
             params["newClientOrderId"] = self.CONTRACT_ORDER_PREFIX + self.uuid22()
         return self._request_papi_api(
@@ -11334,6 +11396,10 @@ class Client(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "DELETE /papi/v1/um/conditional/order was deprecated by Binance on 2026-04-28. "
+            "Use papi_v1_delete_um_algo_order() instead."
+        )
         return self._request_papi_api(
             "delete", "um/conditional/order", signed=True, data=params
         )
@@ -11346,6 +11412,10 @@ class Client(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "DELETE /papi/v1/um/conditional/allOpenOrders was deprecated by Binance on 2026-04-28. "
+            "Use papi_v1_delete_um_algo_all_open_orders() instead."
+        )
         return self._request_papi_api(
             "delete", "um/conditional/allOpenOrders", signed=True, data=params
         )
@@ -11380,6 +11450,10 @@ class Client(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "DELETE /papi/v1/cm/conditional/order was deprecated by Binance on 2026-12-16. "
+            "Use papi_v1_delete_cm_algo_order() instead."
+        )
         return self._request_papi_api(
             "delete", "cm/conditional/order", signed=True, data=params
         )
@@ -11392,6 +11466,10 @@ class Client(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "DELETE /papi/v1/cm/conditional/allOpenOrders was deprecated by Binance on 2026-12-16. "
+            "Use papi_v1_delete_cm_algo_all_open_orders() instead."
+        )
         return self._request_papi_api(
             "delete", "cm/conditional/allOpenOrders", signed=True, data=params
         )
@@ -11500,6 +11578,10 @@ class Client(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "GET /papi/v1/um/conditional/allOrders was deprecated by Binance on 2026-04-28. "
+            "Use papi_v1_get_um_algo_all_algo_orders() instead."
+        )
         return self._request_papi_api(
             "get", "um/conditional/allOrders", signed=True, data=params
         )
@@ -11512,6 +11594,10 @@ class Client(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "GET /papi/v1/um/conditional/openOrders was deprecated by Binance on 2026-04-28. "
+            "Use papi_v1_get_um_algo_open_algo_orders() instead."
+        )
         return self._request_papi_api(
             "get", "um/conditional/openOrders", signed=True, data=params
         )
@@ -11524,6 +11610,10 @@ class Client(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "GET /papi/v1/um/conditional/openOrder was deprecated by Binance on 2026-04-28. "
+            "Use papi_v1_get_um_algo_algo_order() instead."
+        )
         return self._request_papi_api(
             "get", "um/conditional/openOrder", signed=True, data=params
         )
@@ -11536,6 +11626,10 @@ class Client(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "GET /papi/v1/um/conditional/orderHistory was deprecated by Binance on 2026-04-28. "
+            "Use papi_v1_get_um_algo_algo_order() instead."
+        )
         return self._request_papi_api(
             "get", "um/conditional/orderHistory", signed=True, data=params
         )
@@ -11588,6 +11682,10 @@ class Client(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "GET /papi/v1/cm/conditional/allOrders was deprecated by Binance on 2026-12-16. "
+            "Use papi_v1_get_cm_algo_all_algo_orders() instead."
+        )
         return self._request_papi_api(
             "get", "cm/conditional/allOrders", signed=True, data=params
         )
@@ -11600,6 +11698,10 @@ class Client(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "GET /papi/v1/cm/conditional/openOrders was deprecated by Binance on 2026-12-16. "
+            "Use papi_v1_get_cm_algo_open_algo_orders() instead."
+        )
         return self._request_papi_api(
             "get", "cm/conditional/openOrders", signed=True, data=params
         )
@@ -11612,6 +11714,10 @@ class Client(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "GET /papi/v1/cm/conditional/openOrder was deprecated by Binance on 2026-12-16. "
+            "Use papi_v1_get_cm_algo_algo_order() instead."
+        )
         return self._request_papi_api(
             "get", "cm/conditional/openOrder", signed=True, data=params
         )
@@ -11624,6 +11730,10 @@ class Client(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "GET /papi/v1/cm/conditional/orderHistory was deprecated by Binance on 2026-12-16. "
+            "Use papi_v1_get_cm_algo_algo_order() instead."
+        )
         return self._request_papi_api(
             "get", "cm/conditional/orderHistory", signed=True, data=params
         )
@@ -14544,7 +14654,7 @@ class Client(BaseClient):
         :type reduceOnly: str
         :param activationPrice: optional - Used with TRAILING_STOP_MARKET orders
         :type activationPrice: decimal
-        :param callbackRate: optional - Used with TRAILING_STOP_MARKET orders, min 0.1, max 10
+        :param callbackRate: optional - Used with TRAILING_STOP_MARKET orders, min 0.1, max 20
         :type callbackRate: decimal
         :param clientAlgoId: optional - A unique id among open orders
         :type clientAlgoId: str
@@ -15355,6 +15465,10 @@ class Client(BaseClient):
 
         :returns: API response
         """
+        self._warn_deprecated_endpoint(
+            "POST /sapi/v1/account/apiRestrictions/ipRestriction/ipList was discontinued by "
+            "Binance in 2021 and has no replacement."
+        )
         return self._request_margin_api(
             "post",
             "account/apiRestrictions/ipRestriction/ipList",
@@ -15407,6 +15521,10 @@ class Client(BaseClient):
 
         :returns: API response
         """
+        self._warn_deprecated_endpoint(
+            "GET /dapi/v1/pmAccountInfo is no longer in use. "
+            "Use futures_v1_get_pm_account_info() instead."
+        )
         return self._request_futures_coin_api(
             "get", "pmAccountInfo", signed=True, data=params, version=1
         )
@@ -15849,7 +15967,7 @@ class Client(BaseClient):
 
     def papi_v1_post_ping(self, **params):
         """
-        Placeholder function for POST /papi/v1/ping.
+        Placeholder function for GET /papi/v1/ping.
         Note: This function was auto-generated. Any issue please open an issue on GitHub.
 
         :param params: parameters required by the endpoint
@@ -15858,7 +15976,7 @@ class Client(BaseClient):
         :returns: API response
         """
         return self._request_papi_api(
-            "post", "ping", signed=True, data=params, version=1
+            "get", "ping", signed=False, data=params, version=1
         )
 
     def margin_v1_get_loan_loanable_data(self, **params):
@@ -16013,6 +16131,10 @@ class Client(BaseClient):
 
         :returns: API response
         """
+        self._warn_deprecated_endpoint(
+            "GET /sapi/v1/margin/leverageBracket is no longer supported by Binance "
+            "(Cross Margin Pro mode was discontinued on 2026-04-13)."
+        )
         return self._request_margin_api(
             "get", "margin/leverageBracket", signed=True, data=params, version=1
         )
@@ -16523,7 +16645,7 @@ class Client(BaseClient):
 
     def futures_v1_put_batch_order(self, **params):
         """
-        Placeholder function for PUT /fapi/v1/batchOrder.
+        Placeholder function for PUT /fapi/v1/batchOrders.
         Note: This function was auto-generated. Any issue please open an issue on GitHub.
 
         :param params: parameters required by the endpoint
@@ -16532,7 +16654,7 @@ class Client(BaseClient):
         :returns: API response
         """
         return self._request_futures_api(
-            "put", "batchOrder", signed=True, data=params, version=1
+            "put", "batchOrders", signed=True, data=params, version=1
         )
 
     def margin_v1_get_mining_statistics_user_list(self, **params):
@@ -16553,7 +16675,7 @@ class Client(BaseClient):
 
     def futures_v1_post_batch_order(self, **params):
         """
-        Placeholder function for POST /fapi/v1/batchOrder.
+        Placeholder function for POST /fapi/v1/batchOrders.
         Note: This function was auto-generated. Any issue please open an issue on GitHub.
 
         :param params: parameters required by the endpoint
@@ -16562,7 +16684,7 @@ class Client(BaseClient):
         :returns: API response
         """
         return self._request_futures_api(
-            "post", "batchOrder", signed=True, data=params, version=1
+            "post", "batchOrders", signed=True, data=params, version=1
         )
 
     def v3_get_ticker_trading_day(self, **params):
@@ -17472,6 +17594,10 @@ class Client(BaseClient):
 
         :returns: API response
         """
+        self._warn_deprecated_endpoint(
+            "POST /sapi/v1/portfolio/mint was retired by Binance after the BFUSD migration. "
+            "Use margin_v1_post_bfusd_subscribe() instead."
+        )
         return self._request_margin_api(
             "post", "portfolio/mint", signed=True, data=params, version=1
         )
@@ -17628,6 +17754,10 @@ class Client(BaseClient):
 
         :returns: API response
         """
+        self._warn_deprecated_endpoint(
+            "GET /sapi/v1/capital/contract/convertible-coins was taken offline by "
+            "Binance after the BUSD conversion ended."
+        )
         return self._request_margin_api(
             "get",
             "capital/contract/convertible-coins",
@@ -17886,6 +18016,10 @@ class Client(BaseClient):
 
         :returns: API response
         """
+        self._warn_deprecated_endpoint(
+            "GET /sapi/v1/account/apiRestrictions/ipRestriction was discontinued by "
+            "Binance in 2021 and has no replacement."
+        )
         return self._request_margin_api(
             "get",
             "account/apiRestrictions/ipRestriction",
@@ -18132,6 +18266,10 @@ class Client(BaseClient):
 
         :returns: API response
         """
+        self._warn_deprecated_endpoint(
+            "DELETE /sapi/v1/account/apiRestrictions/ipRestriction/ipList was discontinued by "
+            "Binance in 2021 and has no replacement."
+        )
         return self._request_margin_api(
             "delete",
             "account/apiRestrictions/ipRestriction/ipList",
@@ -18150,6 +18288,10 @@ class Client(BaseClient):
 
         :returns: API response
         """
+        self._warn_deprecated_endpoint(
+            "POST /sapi/v1/capital/contract/convertible-coins was taken offline by "
+            "Binance after the BUSD conversion ended."
+        )
         return self._request_margin_api(
             "post",
             "capital/contract/convertible-coins",
@@ -18472,6 +18614,10 @@ class Client(BaseClient):
 
         :returns: API response
         """
+        self._warn_deprecated_endpoint(
+            "POST /sapi/v1/account/apiRestrictions/ipRestriction was discontinued by "
+            "Binance in 2021 and has no replacement."
+        )
         return self._request_margin_api(
             "post",
             "account/apiRestrictions/ipRestriction",
@@ -18796,6 +18942,10 @@ class Client(BaseClient):
 
         :returns: API response
         """
+        self._warn_deprecated_endpoint(
+            "POST /sapi/v1/asset/convert-transfer was taken offline by Binance "
+            "after the BUSD conversion ended."
+        )
         return self._request_margin_api(
             "post", "asset/convert-transfer", signed=True, data=params, version=1
         )
@@ -18942,6 +19092,10 @@ class Client(BaseClient):
 
         :returns: API response
         """
+        self._warn_deprecated_endpoint(
+            "POST /sapi/v1/portfolio/redeem was retired by Binance after the BFUSD migration. "
+            "Use margin_v1_post_bfusd_redeem() instead."
+        )
         return self._request_margin_api(
             "post", "portfolio/redeem", signed=True, data=params, version=1
         )
@@ -19229,7 +19383,7 @@ class Client(BaseClient):
 
     def futures_v1_delete_batch_order(self, **params):
         """
-        Placeholder function for DELETE /fapi/v1/batchOrder.
+        Placeholder function for DELETE /fapi/v1/batchOrders.
         Note: This function was auto-generated. Any issue please open an issue on GitHub.
 
         :param params: parameters required by the endpoint
@@ -19238,7 +19392,7 @@ class Client(BaseClient):
         :returns: API response
         """
         return self._request_futures_api(
-            "delete", "batchOrder", signed=True, data=params, version=1
+            "delete", "batchOrders", signed=True, data=params, version=1
         )
 
     def margin_v1_get_eth_staking_eth_history_wbeth_rewards_history(self, **params):
@@ -19682,7 +19836,7 @@ class Client(BaseClient):
         :returns: API response
         """
         return self._request_margin_api(
-            "post", "margin/listen-key", signed=True, data=params, version=2
+            "post", "margin/listen-key", signed=False, data=params, version=2
         )
 
     def margin_v2_put_margin_listen_key(self, **params):
@@ -19696,7 +19850,7 @@ class Client(BaseClient):
         :returns: API response
         """
         return self._request_margin_api(
-            "put", "margin/listen-key", signed=True, data=params, version=2
+            "put", "margin/listen-key", signed=False, data=params, version=2
         )
 
     def margin_v2_delete_margin_listen_key(self, **params):
@@ -19710,7 +19864,7 @@ class Client(BaseClient):
         :returns: API response
         """
         return self._request_margin_api(
-            "delete", "margin/listen-key", signed=True, data=params, version=2
+            "delete", "margin/listen-key", signed=False, data=params, version=2
         )
 
     def margin_v1_get_margin_oto_open_order_list(self, **params):
@@ -20145,4 +20299,2474 @@ class Client(BaseClient):
         """
         return self._request_api(
             "put", "order/amend/keepPriority", signed=True, data=params, version="v3"
+        )
+
+    def margin_v1_get_algo_futures_historical_orders(self, **params):
+        """Query Historical Futures Algo Orders (USER_DATA)
+
+        GET /sapi/v1/algo/futures/historicalOrders
+
+        https://developers.binance.com/en/docs/catalog/advanced-trading-algo-trading/api/rest-api/future-algo#query-historical-algo-orders-future-algo
+
+        :param symbol: optional - Trading symbol eg. BTCUSDT
+        :type symbol: str
+        :param side: optional - BUY or SELL
+        :type side: str
+        :param startTime: optional - in milliseconds  eg.1641522717552
+        :type startTime: int
+        :param endTime: optional - in milliseconds  eg.1641522526562
+        :type endTime: int
+        :param page: optional - Page number
+        :type page: int
+        :param pageSize: optional - Records per page
+        :type pageSize: int
+        :param recvWindow: optional - Request validity window in milliseconds
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "algo/futures/historicalOrders", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_algo_futures_open_orders(self, **params):
+        """Query Current Futures Algo Open Orders (USER_DATA)
+
+        GET /sapi/v1/algo/futures/openOrders
+
+        https://developers.binance.com/en/docs/catalog/advanced-trading-algo-trading/api/rest-api/future-algo#query-current-algo-open-orders-future-algo
+
+        :param recvWindow: optional - Request validity window in milliseconds
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "algo/futures/openOrders", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_algo_futures_sub_orders(self, **params):
+        """Query Futures Sub Orders (USER_DATA)
+
+        GET /sapi/v1/algo/futures/subOrders
+
+        https://developers.binance.com/en/docs/catalog/advanced-trading-algo-trading/api/rest-api/future-algo#query-sub-orders-future-algo
+
+        :param algoId: required - eg. 14511
+        :type algoId: int
+        :param page: optional - Page number
+        :type page: int
+        :param pageSize: optional - Records per page
+        :type pageSize: int
+        :param recvWindow: optional - Request validity window in milliseconds
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "algo/futures/subOrders", signed=True, data=params, version=1
+        )
+
+    def margin_v2_get_loan_flexible_liquidation_history(self, **params):
+        """Get Flexible Loan Liquidation History (USER_DATA)
+
+        GET /sapi/v2/loan/flexible/liquidation/history
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-crypto-loan/api/rest-api/flexible-rate#get-flexible-loan-liquidation-history
+
+        :param loanCoin: optional
+        :type loanCoin: str
+        :param collateralCoin: optional
+        :type collateralCoin: str
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param current: optional - Current querying page
+        :type current: int
+        :param limit: optional - Number of records to return
+        :type limit: int
+        :param recvWindow: optional - Request validity window in milliseconds
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "loan/flexible/liquidation/history", signed=True, data=params, version=2
+        )
+
+    def margin_v2_get_loan_interest_rate_history(self, **params):
+        """Get Flexible Loan Interest Rate History (USER_DATA)
+
+        GET /sapi/v2/loan/interestRateHistory
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-crypto-loan/api/rest-api/flexible-rate#get-flexible-loan-interest-rate-history
+
+        :param coin: required
+        :type coin: str
+        :param recvWindow: required - Request validity window in milliseconds
+        :type recvWindow: int
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param current: optional - Current querying page
+        :type current: int
+        :param limit: optional - Number of records to return
+        :type limit: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "loan/interestRateHistory", signed=True, data=params, version=2
+        )
+
+    def options_v1_delete_listen_key(self, **params):
+        """Close User Data Stream (USER_STREAM)
+
+        DELETE /eapi/v1/listenKey
+
+        https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-options/api/rest-api/user-data-streams#close-user-data-stream
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_options_api(
+            "delete", "listenKey", signed=False, data=params
+        )
+
+    def options_v1_put_listen_key(self, **params):
+        """Keepalive User Data Stream (USER_STREAM)
+
+        PUT /eapi/v1/listenKey
+
+        https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-options/api/rest-api/user-data-streams#keepalive-user-data-stream
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_options_api(
+            "put", "listenKey", signed=False, data=params
+        )
+
+    def options_v1_post_listen_key(self, **params):
+        """Start User Data Stream (USER_STREAM)
+
+        POST /eapi/v1/listenKey
+
+        https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-options/api/rest-api/user-data-streams#start-user-data-stream
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_options_api(
+            "post", "listenKey", signed=False, data=params
+        )
+
+    def papi_v1_get_cm_algo_algo_order(self, **params):
+        """Query Current CM Open Algo Order (USER_DATA)
+
+        GET /papi/v1/cm/algo/algoOrder
+
+        https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin/api/rest-api/trade#query-current-cm-open-algo-order
+
+        :param algoId: optional - Algo order ID
+        :type algoId: int
+        :param clientAlgoId: optional - Client algo order ID
+        :type clientAlgoId: str
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_papi_api(
+            "get", "cm/algo/algoOrder", signed=True, data=params, version=1
+        )
+
+    def papi_v1_get_cm_algo_all_algo_orders(self, **params):
+        """Query CM Algo Order History (USER_DATA)
+
+        GET /papi/v1/cm/algo/allAlgoOrders
+
+        https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin/api/rest-api/trade#query-cm-algo-order-history
+
+        :param symbol: required
+        :type symbol: str
+        :param algoId: optional - Only return orders >= this algoId
+        :type algoId: int
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param limit: optional - Default 500; max 1000
+        :type limit: int
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_papi_api(
+            "get", "cm/algo/allAlgoOrders", signed=True, data=params, version=1
+        )
+
+    def papi_v1_delete_cm_algo_all_open_orders(self, **params):
+        """Cancel All CM Algo Open Orders (TRADE)
+
+        DELETE /papi/v1/cm/algo/allOpenOrders
+
+        https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin/api/rest-api/trade#cancel-all-cm-algo-open-orders
+
+        :param symbol: required - Symbol
+        :type symbol: str
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_papi_api(
+            "delete", "cm/algo/allOpenOrders", signed=True, data=params, version=1
+        )
+
+    def papi_v1_get_cm_algo_open_algo_orders(self, **params):
+        """Query All Current CM Open Algo Orders (USER_DATA)
+
+        GET /papi/v1/cm/algo/openAlgoOrders
+
+        https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin/api/rest-api/trade#query-all-current-cm-open-algo-orders
+
+        :param algoType: optional
+        :type algoType: str
+        :param symbol: optional
+        :type symbol: str
+        :param algoId: optional
+        :type algoId: int
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_papi_api(
+            "get", "cm/algo/openAlgoOrders", signed=True, data=params, version=1
+        )
+
+    def papi_v1_delete_cm_algo_order(self, **params):
+        """Cancel CM Algo Order (TRADE)
+
+        DELETE /papi/v1/cm/algo/order
+
+        https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin/api/rest-api/trade#cancel-cm-algo-order
+
+        :param algoId: optional - Algo order ID
+        :type algoId: int
+        :param clientAlgoId: optional - Client algo order ID
+        :type clientAlgoId: str
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_papi_api(
+            "delete", "cm/algo/order", signed=True, data=params, version=1
+        )
+
+    def papi_v1_post_cm_algo_order(self, **params):
+        """New CM Algo Order (TRADE)
+
+        POST /papi/v1/cm/algo/order
+
+        https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin/api/rest-api/trade#new-cm-algo-order
+
+        :param algoType: optional - only ``CONDITIONAL`` is supported, sent by default
+        :type algoType: str
+        :param symbol: required
+        :type symbol: str
+        :param side: required
+        :type side: str
+        :param type: required - Conditional order type
+        :type type: str
+        :param positionSide: optional - Default ``BOTH`` for One-way Mode; ``LONG`` or ``SHORT`` for Hedge Mode
+        :type positionSide: str
+        :param timeInForce: optional
+        :type timeInForce: str
+        :param quantity: optional - Order quantity measured by contract number. Cannot be sent with ``closePosition``=``true``(Close-All)
+        :type quantity: decimal
+        :param price: optional - Order price
+        :type price: decimal
+        :param triggerPrice: optional - Trigger price
+        :type triggerPrice: decimal
+        :param workingType: optional - Trigger price type. Default ``CONTRACT_PRICE``
+        :type workingType: str
+        :param priceMatch: optional - Can't be passed together with ``price``
+        :type priceMatch: str
+        :param closePosition: optional - Close-All, used with ``STOP_MARKET`` or ``TAKE_PROFIT_MARKET``.
+        :type closePosition: str
+        :param priceProtect: optional - Price protection. Default ``false``
+        :type priceProtect: str
+        :param reduceOnly: optional - Cannot be sent in Hedge Mode; cannot be sent with ``closePosition``=``true``
+        :type reduceOnly: str
+        :param activatePrice: optional - Used with ``TRAILING_STOP_MARKET``, default as latest price
+        :type activatePrice: decimal
+        :param callbackRate: optional - Used with ``TRAILING_STOP_MARKET``, min 0.1, max 20 (1 = 1%)
+        :type callbackRate: decimal
+        :param clientAlgoId: optional - Unique id among open orders. Auto-generated if not sent
+        :type clientAlgoId: str
+        :param newOrderRespType: optional
+        :type newOrderRespType: str
+        :param selfTradePreventionMode: optional
+        :type selfTradePreventionMode: str
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        if "clientAlgoId" not in params:
+            params["clientAlgoId"] = self.CONTRACT_ORDER_PREFIX + self.uuid22()
+        if "algoType" not in params:
+            params["algoType"] = "CONDITIONAL"
+        return self._request_papi_api(
+            "post", "cm/algo/order", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_portfolio_account(self, **params):
+        """Get Portfolio Margin Pro Account Info (USER_DATA)
+
+        GET /sapi/v1/portfolio/account
+
+        https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin-pro/api/rest-api/account#get-portfolio-margin-pro-account-info
+
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "portfolio/account", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_portfolio_asset_index_price(self, **params):
+        """Query Portfolio Margin Asset Index Price (MARKET_DATA)
+
+        GET /sapi/v1/portfolio/asset-index-price
+
+        https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin-pro/api/rest-api/market-data#query-portfolio-margin-asset-index-price
+
+        :param asset: optional
+        :type asset: str
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "portfolio/asset-index-price", signed=False, data=params, version=1
+        )
+
+    def margin_v1_post_portfolio_auto_collection(self, **params):
+        """Fund Auto-collection (USER_DATA)
+
+        POST /sapi/v1/portfolio/auto-collection
+
+        https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin-pro/api/rest-api/account#fund-auto-collection
+
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "post", "portfolio/auto-collection", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_portfolio_bnb_transfer(self, **params):
+        """BNB transfer (USER_DATA)
+
+        POST /sapi/v1/portfolio/bnb-transfer
+
+        https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin-pro/api/rest-api/account#bnb-transfer
+
+        :param amount: required
+        :type amount: decimal
+        :param transferSide: required
+        :type transferSide: str
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "post", "portfolio/bnb-transfer", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_portfolio_earn_asset_balance(self, **params):
+        """Get Transferable Earn Asset Balance for Portfolio Margin (USER_DATA)
+
+        GET /sapi/v1/portfolio/earn-asset-balance
+
+        https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin-pro/api/rest-api/account#get-transferable-earn-asset-balance-for-portfolio-margin
+
+        :param asset: required - ``LDUSDT`` only
+        :type asset: str
+        :param transferType: required
+        :type transferType: str
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "portfolio/earn-asset-balance", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_portfolio_earn_asset_transfer(self, **params):
+        """Transfer LDUSDT/RWUSD for Portfolio Margin (TRADE)
+
+        POST /sapi/v1/portfolio/earn-asset-transfer
+
+        https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin-pro/api/rest-api/account#transfer-ldusdt-rwusd-for-portfolio-margin
+
+        :param asset: required
+        :type asset: str
+        :param transferType: required
+        :type transferType: str
+        :param amount: required
+        :type amount: decimal
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "post", "portfolio/earn-asset-transfer", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_portfolio_interest_history(self, **params):
+        """Query Portfolio Margin Pro Negative Balance Interest History (USER_DATA)
+
+        GET /sapi/v1/portfolio/interest-history
+
+        https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin-pro/api/rest-api/account#query-portfolio-margin-pro-negative-balance-interest-history
+
+        :param asset: optional
+        :type asset: str
+        :param startTime: optional - Start time
+        :type startTime: int
+        :param endTime: optional - End time
+        :type endTime: int
+        :param size: optional - Number of results returned.
+        :type size: int
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "portfolio/interest-history", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_portfolio_margin_asset_leverage(self, **params):
+        """Get Portfolio Margin Asset Leverage (USER_DATA)
+
+        GET /sapi/v1/portfolio/margin-asset-leverage
+
+        https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin-pro/api/rest-api/market-data#get-portfolio-margin-asset-leverage
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "portfolio/margin-asset-leverage", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_portfolio_pm_loan(self, **params):
+        """Query Portfolio Margin Pro Bankruptcy Loan Amount (USER_DATA)
+
+        GET /sapi/v1/portfolio/pmLoan
+
+        https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin-pro/api/rest-api/account#query-portfolio-margin-pro-bankruptcy-loan-amount
+
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "portfolio/pmLoan", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_portfolio_pmloan_history(self, **params):
+        """Query Portfolio Margin Pro Bankruptcy Loan Repay History (USER_DATA)
+
+        GET /sapi/v1/portfolio/pmloan-history
+
+        https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin-pro/api/rest-api/account#query-portfolio-margin-pro-bankruptcy-loan-repay-history
+
+        :param startTime: optional - Start time
+        :type startTime: int
+        :param endTime: optional - End time
+        :type endTime: int
+        :param size: optional - Number of results returned.
+        :type size: int
+        :param current: optional - Currently querying page. Start from 1.
+        :type current: int
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "portfolio/pmloan-history", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_portfolio_repay(self, **params):
+        """Portfolio Margin Pro Bankruptcy Loan Repay (TRADE)
+
+        POST /sapi/v1/portfolio/repay
+
+        https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin-pro/api/rest-api/account#portfolio-margin-pro-bankruptcy-loan-repay
+
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "post", "portfolio/repay", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_portfolio_repay_futures_negative_balance(self, **params):
+        """Repay futures Negative Balance (USER_DATA)
+
+        POST /sapi/v1/portfolio/repay-futures-negative-balance
+
+        https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin-pro/api/rest-api/account#repay-futures-negative-balance
+
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "post", "portfolio/repay-futures-negative-balance", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_portfolio_repay_futures_switch(self, **params):
+        """Get Auto-repay-futures Status (USER_DATA)
+
+        GET /sapi/v1/portfolio/repay-futures-switch
+
+        https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin-pro/api/rest-api/account#get-auto-repay-futures-status
+
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "portfolio/repay-futures-switch", signed=True, data=params, version=1
+        )
+
+    def margin_v2_get_portfolio_retail_collateral_rate(self, **params):
+        """Get Portfolio Margin Tiered Collateral Rates (MARKET_DATA)
+
+        GET /sapi/v2/portfolio/retail/collateralRate
+
+        https://developers.binance.com/en/docs/catalog/advanced-trading-derivatives-trading-portfolio-margin-pro/api/rest-api/market-data#get-portfolio-margin-tiered-collateral-rates
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "portfolio/retail/collateralRate", signed=False, data=params, version=2
+        )
+
+    def margin_v1_get_fiat_get_order_detail(self, **params):
+        """Get Order Detail (USER_DATA)
+
+        GET /sapi/v1/fiat/get-order-detail
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-fiat/api/rest-api/~#get-order-detail
+
+        :param orderNo: required - Order ID retrieved from the withdrawal API
+        :type orderNo: str
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "fiat/get-order-detail", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_margin_api_key_list(self, **params):
+        """Query Special key List(Low Latency Trading) (TRADE)
+
+        GET /sapi/v1/margin/api-key-list
+
+        https://developers.binance.com/en/docs/catalog/core-trading-margin-trading/api/rest-api/trade#query-special-key-list
+
+        :param symbol: optional
+        :type symbol: str
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "margin/api-key-list", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_margin_api_key(self, **params):
+        """Create Special Key(Low-Latency Trading) (TRADE)
+
+        POST /sapi/v1/margin/apiKey
+
+        https://developers.binance.com/en/docs/catalog/core-trading-margin-trading/api/rest-api/trade#create-special-key
+
+        :param apiName: required
+        :type apiName: str
+        :param symbol: optional
+        :type symbol: str
+        :param ip: optional - Can be added in batches, separated by commas. Max 30 for an API key
+        :type ip: str
+        :param publicKey: optional - 1. If publicKey is inputted it will create an RSA or Ed25519 key. 2. Need to be encoded to URL-encoded format
+        :type publicKey: str
+        :param permissionMode: optional - This parameter is only for the Ed25519 API key, and does not effact for other encryption methods. The value can be TRADE (TRADE for all permissions) or READ (READ for USER_DATA, FIX_API_READ_ONLY). The default value is TRADE.
+        :type permissionMode: str
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "post", "margin/apiKey", signed=True, data=params, version=1
+        )
+
+    def margin_v1_delete_margin_api_key(self, **params):
+        """Delete Special Key(Low-Latency Trading) (TRADE)
+
+        DELETE /sapi/v1/margin/apiKey
+
+        https://developers.binance.com/en/docs/catalog/core-trading-margin-trading/api/rest-api/trade#delete-special-key
+
+        :param apiName: optional
+        :type apiName: str
+        :param symbol: optional
+        :type symbol: str
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "delete", "margin/apiKey", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_margin_api_key(self, **params):
+        """Query Special key(Low Latency Trading) (TRADE)
+
+        GET /sapi/v1/margin/apiKey
+
+        https://developers.binance.com/en/docs/catalog/core-trading-margin-trading/api/rest-api/trade#query-special-key
+
+        :param symbol: optional
+        :type symbol: str
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "margin/apiKey", signed=True, data=params, version=1
+        )
+
+    def margin_v1_put_margin_api_key_ip(self, **params):
+        """Edit ip for Special Key(Low-Latency Trading) (TRADE)
+
+        PUT /sapi/v1/margin/apiKey/ip
+
+        https://developers.binance.com/en/docs/catalog/core-trading-margin-trading/api/rest-api/trade#edit-ip-for-special-key
+
+        :param ip: required - Can be added in batches, separated by commas. Max 30 for an API key
+        :type ip: str
+        :param symbol: optional - isolated margin pair
+        :type symbol: str
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "put", "margin/apiKey/ip", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_margin_limit_price_pairs(self, **params):
+        """Get Limit Price Pairs (MARKET_DATA)
+
+        GET /sapi/v1/margin/limit-price-pairs
+
+        https://developers.binance.com/en/docs/catalog/core-trading-margin-trading/api/rest-api/market-data#get-limit-price-pairs
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "margin/limit-price-pairs", signed=False, data=params, version=1
+        )
+
+    def margin_v1_get_margin_list_schedule(self, **params):
+        """Get list Schedule (MARKET_DATA)
+
+        GET /sapi/v1/margin/list-schedule
+
+        https://developers.binance.com/en/docs/catalog/core-trading-margin-trading/api/rest-api/market-data#get-list-schedule
+
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "margin/list-schedule", signed=False, data=params, version=1
+        )
+
+    def margin_v1_get_margin_my_prevented_matches(self, **params):
+        """Query Prevented Matches (USER_DATA)
+
+        GET /sapi/v1/margin/myPreventedMatches
+
+        https://developers.binance.com/en/docs/catalog/core-trading-margin-trading/api/rest-api/trade#query-prevented-matches
+
+        :param symbol: required
+        :type symbol: str
+        :param preventedMatchId: optional
+        :type preventedMatchId: int
+        :param orderId: optional
+        :type orderId: int
+        :param fromPreventedMatchId: optional
+        :type fromPreventedMatchId: int
+        :param isIsolated: optional
+        :type isIsolated: str
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "margin/myPreventedMatches", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_margin_restricted_asset(self, **params):
+        """Get Margin Restricted Assets (MARKET_DATA)
+
+        GET /sapi/v1/margin/restricted-asset
+
+        https://developers.binance.com/en/docs/catalog/core-trading-margin-trading/api/rest-api/market-data#get-margin-restricted-assets
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "margin/restricted-asset", signed=False, data=params, version=1
+        )
+
+    def margin_v1_get_margin_risk_based_liquidation_ratio(self, **params):
+        """Get Margin Asset Risk-Based Liquidation Ratio (MARKET_DATA)
+
+        GET /sapi/v1/margin/risk-based-liquidation-ratio
+
+        https://developers.binance.com/en/docs/catalog/core-trading-margin-trading/api/rest-api/market-data#get-margin-asset-risk-based-liquidation-ratio
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "margin/risk-based-liquidation-ratio", signed=False, data=params, version=1
+        )
+
+    def margin_v2_get_margin_capital_flow(self, **params):
+        """Query Cross Isolated Margin Capital Flow V2 (USER_DATA)
+
+        GET /sapi/v2/margin/capital-flow
+
+        https://developers.binance.com/en/docs/catalog/core-trading-margin-trading/api/rest-api/account#query-cross-isolated-margin-capital-flow-v2
+
+        :param asset: optional
+        :type asset: str
+        :param symbol: optional - Mandatory for Isolated data
+        :type symbol: str
+        :param type: optional
+        :type type: str
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param fromId: optional
+        :type fromId: int
+        :param limit: optional
+        :type limit: int
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "margin/capital-flow", signed=True, data=params, version=2
+        )
+
+    def margin_v1_get_rebate_tax_query(self, **params):
+        """Get Spot Rebate History Records (USER_DATA)
+
+        GET /sapi/v1/rebate/taxQuery
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-rebate/api/rest-api/~#get-spot-rebate-history-records
+
+        :param startTime: optional - Start time in milliseconds.
+        :type startTime: int
+        :param endTime: optional - End time in milliseconds.
+        :type endTime: int
+        :param page: optional - Page number.
+        :type page: int
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "rebate/taxQuery", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_bfusd_account(self, **params):
+        """Get BFUSD Account (USER_DATA)
+
+        GET /sapi/v1/bfusd/account
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/bfusd#get-bfusd-account
+
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "bfusd/account", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_bfusd_history_rate_history(self, **params):
+        """Get BFUSD Rate History (USER_DATA)
+
+        GET /sapi/v1/bfusd/history/rateHistory
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/bfusd#get-bfusd-rate-history
+
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param current: optional - Currently querying page. Starts from 1.
+        :type current: int
+        :param size: optional - Number of results per page.
+        :type size: int
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "bfusd/history/rateHistory", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_bfusd_history_redemption_history(self, **params):
+        """Get BFUSD Redemption History (USER_DATA)
+
+        GET /sapi/v1/bfusd/history/redemptionHistory
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/bfusd#get-bfusd-redemption-history
+
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param current: optional - Currently querying page.
+        :type current: int
+        :param size: optional - Number of results per page.
+        :type size: int
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "bfusd/history/redemptionHistory", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_bfusd_history_rewards_history(self, **params):
+        """Get BFUSD Rewards History (USER_DATA)
+
+        GET /sapi/v1/bfusd/history/rewardsHistory
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/bfusd#get-bfusd-rewards-history
+
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param current: optional - Currently querying page.
+        :type current: int
+        :param size: optional - Number of results per page.
+        :type size: int
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "bfusd/history/rewardsHistory", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_bfusd_history_subscription_history(self, **params):
+        """Get BFUSD subscription history (USER_DATA)
+
+        GET /sapi/v1/bfusd/history/subscriptionHistory
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/bfusd#get-bfusd-subscription-history
+
+        :param asset: optional
+        :type asset: str
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param current: optional - Currently querying page.
+        :type current: int
+        :param size: optional - Number of results per page.
+        :type size: int
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "bfusd/history/subscriptionHistory", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_bfusd_redeem(self, **params):
+        """Redeem BFUSD (TRADE)
+
+        POST /sapi/v1/bfusd/redeem
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/bfusd#redeem-bfusd
+
+        :param amount: required - Amount in BFUSD
+        :type amount: decimal
+        :param type: required - defaults to STANDARD
+        :type type: str
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "post", "bfusd/redeem", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_bfusd_subscribe(self, **params):
+        """Subscribe BFUSD (TRADE)
+
+        POST /sapi/v1/bfusd/subscribe
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/bfusd#subscribe-bfusd
+
+        :param asset: required
+        :type asset: str
+        :param amount: required - Amount
+        :type amount: decimal
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "post", "bfusd/subscribe", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_rwusd_account(self, **params):
+        """Get RWUSD Account (USER_DATA)
+
+        GET /sapi/v1/rwusd/account
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/rwusd#get-rwusd-account
+
+        :param recvWindow: optional - The value cannot be greater than 60000 (ms)
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "rwusd/account", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_rwusd_history_rate_history(self, **params):
+        """Get RWUSD Rate History (USER_DATA)
+
+        GET /sapi/v1/rwusd/history/rateHistory
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/rwusd#get-rwusd-rate-history
+
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param current: optional - Currently querying page
+        :type current: int
+        :param size: optional - Number of results per page
+        :type size: int
+        :param recvWindow: optional - The value cannot be greater than 60000 (ms)
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "rwusd/history/rateHistory", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_rwusd_history_redemption_history(self, **params):
+        """Get RWUSD Redemption History (USER_DATA)
+
+        GET /sapi/v1/rwusd/history/redemptionHistory
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/rwusd#get-rwusd-redemption-history
+
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param current: optional - Currently querying page
+        :type current: int
+        :param size: optional - Number of results per page
+        :type size: int
+        :param recvWindow: optional - The value cannot be greater than 60000 (ms)
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "rwusd/history/redemptionHistory", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_rwusd_history_rewards_history(self, **params):
+        """Get RWUSD Rewards History (USER_DATA)
+
+        GET /sapi/v1/rwusd/history/rewardsHistory
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/rwusd#get-rwusd-rewards-history
+
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param current: optional - Currently querying page
+        :type current: int
+        :param size: optional - Number of results per page
+        :type size: int
+        :param recvWindow: optional - The value cannot be greater than 60000 (ms)
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "rwusd/history/rewardsHistory", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_rwusd_history_subscription_history(self, **params):
+        """Get RWUSD subscription history (USER_DATA)
+
+        GET /sapi/v1/rwusd/history/subscriptionHistory
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/rwusd#get-rwusd-subscription-history
+
+        :param asset: optional
+        :type asset: str
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param current: optional - Currently querying page
+        :type current: int
+        :param size: optional - Number of results per page
+        :type size: int
+        :param recvWindow: optional - The value cannot be greater than 60000 (ms)
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "rwusd/history/subscriptionHistory", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_rwusd_quota(self, **params):
+        """Get RWUSD Quota Details (USER_DATA)
+
+        GET /sapi/v1/rwusd/quota
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/rwusd#get-rwusd-quota-details
+
+        :param recvWindow: optional - The value cannot be greater than 60000 (ms)
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "rwusd/quota", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_rwusd_redeem(self, **params):
+        """Redeem RWUSD (TRADE)
+
+        POST /sapi/v1/rwusd/redeem
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/rwusd#redeem-rwusd
+
+        :param amount: required - Amount in RWUSD
+        :type amount: decimal
+        :param type: required
+        :type type: str
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "post", "rwusd/redeem", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_rwusd_subscribe(self, **params):
+        """Subscribe RWUSD (TRADE)
+
+        POST /sapi/v1/rwusd/subscribe
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/rwusd#subscribe-rwusd
+
+        :param asset: required
+        :type asset: str
+        :param amount: required - Amount
+        :type amount: decimal
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "post", "rwusd/subscribe", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_simple_earn_flexible_history_collateral_record(self, **params):
+        """Get Collateral Record (USER_DATA)
+
+        GET /sapi/v1/simple-earn/flexible/history/collateralRecord
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/flexible-locked#get-collateral-record
+
+        :param productId: optional
+        :type productId: str
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param current: optional - Currently querying page.
+        :type current: int
+        :param size: optional - Number of results per page.
+        :type size: int
+        :param recvWindow: optional - The value cannot be greater than 60000 (ms)
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "simple-earn/flexible/history/collateralRecord", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_simple_earn_flexible_history_rate_history(self, **params):
+        """Get Rate History (USER_DATA)
+
+        GET /sapi/v1/simple-earn/flexible/history/rateHistory
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/flexible-locked#get-rate-history
+
+        :param productId: required
+        :type productId: str
+        :param aprPeriod: optional
+        :type aprPeriod: str
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param current: optional - Currently querying page
+        :type current: int
+        :param size: optional - Number of results per page
+        :type size: int
+        :param recvWindow: optional - The value cannot be greater than 60000 (ms)
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "simple-earn/flexible/history/rateHistory", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_simple_earn_flexible_history_rewards_record(self, **params):
+        """Get Flexible Rewards History (USER_DATA)
+
+        GET /sapi/v1/simple-earn/flexible/history/rewardsRecord
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/flexible-locked#get-flexible-rewards-history
+
+        :param productId: optional
+        :type productId: str
+        :param asset: optional
+        :type asset: str
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param type: optional - ``BONUS`` - Bonus tiered APR, ``REALTIME`` - Real-time APR, ``REWARDS`` - Historical rewards, ``ALL`` - All types. Default: ``ALL``
+        :type type: str
+        :param current: optional - Currently querying page. Starts from 1.
+        :type current: int
+        :param size: optional - Number of results per page.
+        :type size: int
+        :param recvWindow: optional - The value cannot be greater than 60000 (ms)
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "simple-earn/flexible/history/rewardsRecord", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_simple_earn_flexible_personal_left_quota(self, **params):
+        """Get Flexible Personal Left Quota (USER_DATA)
+
+        GET /sapi/v1/simple-earn/flexible/personalLeftQuota
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/flexible-locked#get-flexible-personal-left-quota
+
+        :param productId: required
+        :type productId: str
+        :param recvWindow: optional - The value cannot be greater than 60000 (ms)
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "simple-earn/flexible/personalLeftQuota", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_simple_earn_flexible_set_auto_subscribe(self, **params):
+        """Set Flexible Auto Subscribe (USER_DATA)
+
+        POST /sapi/v1/simple-earn/flexible/setAutoSubscribe
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/flexible-locked#set-flexible-auto-subscribe
+
+        :param productId: required
+        :type productId: str
+        :param autoSubscribe: required
+        :type autoSubscribe: bool
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "post", "simple-earn/flexible/setAutoSubscribe", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_simple_earn_flexible_subscription_preview(self, **params):
+        """Get Flexible Subscription Preview (USER_DATA)
+
+        GET /sapi/v1/simple-earn/flexible/subscriptionPreview
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/flexible-locked#get-flexible-subscription-preview
+
+        :param productId: required
+        :type productId: str
+        :param amount: required
+        :type amount: decimal
+        :param recvWindow: optional - The value cannot be greater than 60000 (ms)
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "simple-earn/flexible/subscriptionPreview", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_simple_earn_locked_history_rewards_record(self, **params):
+        """Get Locked Rewards History (USER_DATA)
+
+        GET /sapi/v1/simple-earn/locked/history/rewardsRecord
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/flexible-locked#get-locked-rewards-history
+
+        :param positionId: optional
+        :type positionId: str
+        :param asset: optional
+        :type asset: str
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param current: optional - Currently querying page. Starts from 1.
+        :type current: int
+        :param size: optional - Number of results per page.
+        :type size: int
+        :param recvWindow: optional - The value cannot be greater than 60000 (ms)
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "simple-earn/locked/history/rewardsRecord", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_simple_earn_locked_personal_left_quota(self, **params):
+        """Get Locked Personal Left Quota (USER_DATA)
+
+        GET /sapi/v1/simple-earn/locked/personalLeftQuota
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/flexible-locked#get-locked-personal-left-quota
+
+        :param projectId: required
+        :type projectId: str
+        :param recvWindow: optional - The value cannot be greater than 60000 (ms)
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "simple-earn/locked/personalLeftQuota", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_simple_earn_locked_set_auto_subscribe(self, **params):
+        """Set Locked Auto Subscribe (USER_DATA)
+
+        POST /sapi/v1/simple-earn/locked/setAutoSubscribe
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/flexible-locked#set-locked-auto-subscribe
+
+        :param positionId: required
+        :type positionId: str
+        :param autoSubscribe: required
+        :type autoSubscribe: bool
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "post", "simple-earn/locked/setAutoSubscribe", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_simple_earn_locked_subscription_preview(self, **params):
+        """Get Locked Subscription Preview (USER_DATA)
+
+        GET /sapi/v1/simple-earn/locked/subscriptionPreview
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/flexible-locked#get-locked-subscription-preview
+
+        :param projectId: required
+        :type projectId: str
+        :param amount: required
+        :type amount: decimal
+        :param autoSubscribe: optional - default true.
+        :type autoSubscribe: bool
+        :param recvWindow: optional - The value cannot be greater than 60000 (ms)
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "simple-earn/locked/subscriptionPreview", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_eth_staking_eth_history_rate_history(self, **params):
+        """Get WBETH Rate History (USER_DATA)
+
+        GET /sapi/v1/eth-staking/eth/history/rateHistory
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-staking/api/rest-api/eth-staking#get-wbeth-rate-history
+
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param current: optional - Currently querying page
+        :type current: int
+        :param size: optional
+        :type size: int
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "eth-staking/eth/history/rateHistory", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_eth_staking_eth_quota(self, **params):
+        """Get current ETH staking quota (USER_DATA)
+
+        GET /sapi/v1/eth-staking/eth/quota
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-staking/api/rest-api/eth-staking#get-current-eth-staking-quota
+
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "eth-staking/eth/quota", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_eth_staking_wbeth_history_unwrap_history(self, **params):
+        """Get WBETH unwrap history (USER_DATA)
+
+        GET /sapi/v1/eth-staking/wbeth/history/unwrapHistory
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-staking/api/rest-api/eth-staking#get-wbeth-unwrap-history
+
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param current: optional - Currently querying page
+        :type current: int
+        :param size: optional
+        :type size: int
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "eth-staking/wbeth/history/unwrapHistory", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_eth_staking_wbeth_history_wrap_history(self, **params):
+        """Get WBETH wrap history (USER_DATA)
+
+        GET /sapi/v1/eth-staking/wbeth/history/wrapHistory
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-staking/api/rest-api/eth-staking#get-wbeth-wrap-history
+
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param current: optional - Currently querying page
+        :type current: int
+        :param size: optional
+        :type size: int
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "eth-staking/wbeth/history/wrapHistory", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_onchain_yields_account(self, **params):
+        """On-chain Yields Account (USER_DATA)
+
+        GET /sapi/v1/onchain-yields/account
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-staking/api/rest-api/on-chain-yields#on-chain-yields-account
+
+        :param recvWindow: optional - The value cannot be greater than ``60000``
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "onchain-yields/account", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_onchain_yields_locked_history_redemption_record(self, **params):
+        """Get On-chain Yields Locked Redemption Record (USER_DATA)
+
+        GET /sapi/v1/onchain-yields/locked/history/redemptionRecord
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-staking/api/rest-api/on-chain-yields#get-on-chain-yields-locked-redemption-record
+
+        :param positionId: optional
+        :type positionId: str
+        :param redeemId: optional
+        :type redeemId: str
+        :param asset: optional
+        :type asset: str
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param current: optional - Currently querying page
+        :type current: int
+        :param size: optional
+        :type size: int
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "onchain-yields/locked/history/redemptionRecord", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_onchain_yields_locked_history_rewards_record(self, **params):
+        """Get On-chain Yields Locked Rewards History (USER_DATA)
+
+        GET /sapi/v1/onchain-yields/locked/history/rewardsRecord
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-staking/api/rest-api/on-chain-yields#get-on-chain-yields-locked-rewards-history
+
+        :param positionId: optional
+        :type positionId: str
+        :param asset: optional
+        :type asset: str
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param current: optional - Currently querying page
+        :type current: int
+        :param size: optional
+        :type size: int
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "onchain-yields/locked/history/rewardsRecord", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_onchain_yields_locked_history_subscription_record(self, **params):
+        """Get On-chain Yields Locked Subscription Record (USER_DATA)
+
+        GET /sapi/v1/onchain-yields/locked/history/subscriptionRecord
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-staking/api/rest-api/on-chain-yields#get-on-chain-yields-locked-subscription-record
+
+        :param purchaseId: optional
+        :type purchaseId: str
+        :param clientId: optional
+        :type clientId: str
+        :param asset: optional
+        :type asset: str
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param current: optional - Currently querying page
+        :type current: int
+        :param size: optional
+        :type size: int
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "onchain-yields/locked/history/subscriptionRecord", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_onchain_yields_locked_list(self, **params):
+        """Get On-chain Yields Locked Product List (USER_DATA)
+
+        GET /sapi/v1/onchain-yields/locked/list
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-staking/api/rest-api/on-chain-yields#get-on-chain-yields-locked-product-list
+
+        :param asset: optional
+        :type asset: str
+        :param current: optional - Currently querying page
+        :type current: int
+        :param size: optional - Number of results per page.
+        :type size: int
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "onchain-yields/locked/list", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_onchain_yields_locked_personal_left_quota(self, **params):
+        """Get On-chain Yields Locked Personal Left Quota (USER_DATA)
+
+        GET /sapi/v1/onchain-yields/locked/personalLeftQuota
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-staking/api/rest-api/on-chain-yields#get-on-chain-yields-locked-personal-left-quota
+
+        :param projectId: required
+        :type projectId: str
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "onchain-yields/locked/personalLeftQuota", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_onchain_yields_locked_position(self, **params):
+        """Get On-chain Yields Locked Product Position (USER_DATA)
+
+        GET /sapi/v1/onchain-yields/locked/position
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-staking/api/rest-api/on-chain-yields#get-on-chain-yields-locked-product-position
+
+        :param asset: optional
+        :type asset: str
+        :param positionId: optional
+        :type positionId: str
+        :param projectId: optional
+        :type projectId: str
+        :param current: optional - Currently querying page
+        :type current: int
+        :param size: optional - Number of results per page.
+        :type size: int
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "onchain-yields/locked/position", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_onchain_yields_locked_redeem(self, **params):
+        """Redeem On-chain Yields Locked Product (TRADE)
+
+        POST /sapi/v1/onchain-yields/locked/redeem
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-staking/api/rest-api/on-chain-yields#redeem-on-chain-yields-locked-product
+
+        :param positionId: required - Locked product position ID
+        :type positionId: str
+        :param channelId: optional
+        :type channelId: str
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "post", "onchain-yields/locked/redeem", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_onchain_yields_locked_set_auto_subscribe(self, **params):
+        """Set On-chain Yields Locked Auto Subscribe (USER_DATA)
+
+        POST /sapi/v1/onchain-yields/locked/setAutoSubscribe
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-staking/api/rest-api/on-chain-yields#set-on-chain-yields-locked-auto-subscribe
+
+        :param positionId: required
+        :type positionId: str
+        :param autoSubscribe: required
+        :type autoSubscribe: bool
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "post", "onchain-yields/locked/setAutoSubscribe", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_onchain_yields_locked_set_redeem_option(self, **params):
+        """Set On-chain Yields Locked Product Redeem Option (USER_DATA)
+
+        POST /sapi/v1/onchain-yields/locked/setRedeemOption
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-staking/api/rest-api/on-chain-yields#set-on-chain-yields-locked-product-redeem-option
+
+        :param positionId: required
+        :type positionId: str
+        :param redeemTo: required
+        :type redeemTo: str
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "post", "onchain-yields/locked/setRedeemOption", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_onchain_yields_locked_subscribe(self, **params):
+        """Subscribe On-chain Yields Locked Product (TRADE)
+
+        POST /sapi/v1/onchain-yields/locked/subscribe
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-staking/api/rest-api/on-chain-yields#subscribe-on-chain-yields-locked-product
+
+        :param projectId: required
+        :type projectId: str
+        :param amount: required
+        :type amount: decimal
+        :param autoSubscribe: optional
+        :type autoSubscribe: bool
+        :param sourceAccount: optional
+        :type sourceAccount: str
+        :param redeemTo: optional - Takes effect when Auto Subscribe is false
+        :type redeemTo: str
+        :param channelId: optional
+        :type channelId: str
+        :param clientId: optional
+        :type clientId: str
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "post", "onchain-yields/locked/subscribe", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_onchain_yields_locked_subscription_preview(self, **params):
+        """Get On-chain Yields Locked Subscription Preview (USER_DATA)
+
+        GET /sapi/v1/onchain-yields/locked/subscriptionPreview
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-staking/api/rest-api/on-chain-yields#get-on-chain-yields-locked-subscription-preview
+
+        :param projectId: required
+        :type projectId: str
+        :param amount: required
+        :type amount: decimal
+        :param autoSubscribe: optional
+        :type autoSubscribe: bool
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "onchain-yields/locked/subscriptionPreview", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_soft_staking_history_rewards_record(self, **params):
+        """Get Soft Staking Rewards History (USER_DATA)
+
+        GET /sapi/v1/soft-staking/history/rewardsRecord
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-staking/api/rest-api/soft-staking#get-soft-staking-rewards-history
+
+        :param asset: optional
+        :type asset: str
+        :param startTime: optional
+        :type startTime: int
+        :param endTime: optional
+        :type endTime: int
+        :param current: optional - Currently querying page
+        :type current: int
+        :param size: optional
+        :type size: int
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "soft-staking/history/rewardsRecord", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_soft_staking_list(self, **params):
+        """Get Soft Staking Product List (USER_DATA)
+
+        GET /sapi/v1/soft-staking/list
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-staking/api/rest-api/soft-staking#get-soft-staking-product-list
+
+        :param asset: optional
+        :type asset: str
+        :param current: optional - Currently querying page
+        :type current: int
+        :param size: optional
+        :type size: int
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "soft-staking/list", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_soft_staking_set(self, **params):
+        """Set Soft Staking (USER_DATA)
+
+        GET /sapi/v1/soft-staking/set
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-staking/api/rest-api/soft-staking#set-soft-staking
+
+        :param softStaking: required
+        :type softStaking: bool
+        :param recvWindow: optional - Request validity window in milliseconds.
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "soft-staking/set", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_loan_vip_accrued_interest(self, **params):
+        """Get VIP Loan Accrued Interest (USER_DATA)
+
+        GET /sapi/v1/loan/vip/accruedInterest
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-vip-loan/api/rest-api/user-information#get-viploan-accrued-interest
+
+        :param orderId: optional
+        :type orderId: int
+        :param loanCoin: optional
+        :type loanCoin: str
+        :param startTime: optional - If both startTime and endTime are omitted, the most recent 90 days are returned.
+        :type startTime: int
+        :param endTime: optional - Maximum interval between startTime and endTime is 90 days.
+        :type endTime: int
+        :param current: optional - Current page number, starting from 1.
+        :type current: int
+        :param limit: optional - Number of records per page.
+        :type limit: int
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "loan/vip/accruedInterest", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_loan_vip_collateral_data(self, **params):
+        """Get Collateral Asset Data (USER_DATA)
+
+        GET /sapi/v1/loan/vip/collateral/data
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-vip-loan/api/rest-api/market-data#get-collateral-asset-data
+
+        :param collateralCoin: optional
+        :type collateralCoin: str
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "loan/vip/collateral/data", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_loan_vip_fixed_borrow(self, **params):
+        """VIP Loan Fixed Rate Borrow (TRADE)
+
+        POST /sapi/v1/loan/vip/fixed/borrow
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-vip-loan/api/rest-api/trade#vip-loan-fixed-rate-borrow
+
+        :param supplyRequest: required - Supply request string, positional encoding (no key). Multiple entries separated by ``;``, fields separated by ``:``, order: ``<requestId>:<interestRate>:<amount>``. Example: ``1212:0.12:100;3434:0.13:50``
+        :type supplyRequest: str
+        :param borrowCoin: required - Borrow coin
+        :type borrowCoin: str
+        :param loanTerm: required - Loan term in days
+        :type loanTerm: int
+        :param borrowUid: required - Borrow receiving account UID
+        :type borrowUid: int
+        :param collateralCoin: required - Collateral coin(s), multiple separated by ``,``. Only coin names, no amount (VIP loan collateral amount = entire Spot balance of the coin; for ``<ASSET>-Earn``, the Simple Earn Flexible position of the asset). ``<ASSET>-Earn`` must be sent together with its Spot asset, e.g. ``BNB,BNB-Earn``.
+        :type collateralCoin: str
+        :param collateralAccountId: required - Collateral account ID(s), multiple separated by ``,``
+        :type collateralAccountId: str
+        :param autoRepay: optional - Default: ``true``. ``true``: auto repay at expiration; ``false``: auto-convert to flexible (floating rate) at expiration
+        :type autoRepay: bool
+        :param recvWindow: optional - The value cannot be greater than ``60000``
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "post", "loan/vip/fixed/borrow", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_loan_vip_fixed_market(self, **params):
+        """Query VIP Loan Fixed Rate Market (USER_DATA)
+
+        GET /sapi/v1/loan/vip/fixed/market
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-vip-loan/api/rest-api/market-data#query-viploan-fixed-rate-market
+
+        :param loanCoin: required - Loan coin
+        :type loanCoin: str
+        :param duration: optional - Duration in days, minimum 1
+        :type duration: int
+        :param current: optional - Page number, default 1, minimum 1
+        :type current: int
+        :param size: optional - Page size, default 10, range [1, 100]
+        :type size: int
+        :param recvWindow: optional - The value cannot be greater than ``60000``
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "loan/vip/fixed/market", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_loan_vip_interest_rate_history(self, **params):
+        """Get VIP Loan Interest Rate History (USER_DATA)
+
+        GET /sapi/v1/loan/vip/interestRateHistory
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-vip-loan/api/rest-api/market-data#get-viploan-interest-rate-history
+
+        :param coin: required
+        :type coin: str
+        :param recvWindow: required
+        :type recvWindow: int
+        :param startTime: optional - If both startTime and endTime are omitted, the most recent 90 days are returned.
+        :type startTime: int
+        :param endTime: optional - Maximum interval between startTime and endTime is 180 days. Time is based on UTC+0.
+        :type endTime: int
+        :param current: optional - Current page number, starting from 1.
+        :type current: int
+        :param limit: optional - Number of records per page.
+        :type limit: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "loan/vip/interestRateHistory", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_loan_vip_request_data(self, **params):
+        """Query Application Status (USER_DATA)
+
+        GET /sapi/v1/loan/vip/request/data
+
+        https://developers.binance.com/en/docs/catalog/investment-and-services-vip-loan/api/rest-api/user-information#query-application-status
+
+        :param current: optional - Current page number, starting from 1.
+        :type current: int
+        :param limit: optional
+        :type limit: int
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "loan/vip/request/data", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_address_verify_list(self, **params):
+        """Fetch address verification list (USER_DATA)
+
+        GET /sapi/v1/addressVerify/list
+
+        https://developers.binance.com/en/docs/catalog/core-trading-wallet/api/rest-api/travel-rule#fetch-address-verification-list
+
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "addressVerify/list", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_capital_withdraw_address_list(self, **params):
+        """Fetch withdraw address list (USER_DATA)
+
+        GET /sapi/v1/capital/withdraw/address/list
+
+        https://developers.binance.com/en/docs/catalog/core-trading-wallet/api/rest-api/capital#fetch-withdraw-address-list
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "capital/withdraw/address/list", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_capital_withdraw_cancel(self, **params):
+        """Cancel Withdraw (USER_DATA)
+
+        POST /sapi/v1/capital/withdraw/cancel
+
+        https://developers.binance.com/en/docs/catalog/core-trading-wallet/api/rest-api/capital#cancel-withdraw
+
+        :param id: required - Withdrawal id
+        :type id: str
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "post", "capital/withdraw/cancel", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_capital_withdraw_quota(self, **params):
+        """Fetch withdraw quota (USER_DATA)
+
+        GET /sapi/v1/capital/withdraw/quota
+
+        https://developers.binance.com/en/docs/catalog/core-trading-wallet/api/rest-api/capital#fetch-withdraw-quota
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "capital/withdraw/quota", signed=True, data=params, version=1
+        )
+
+    def margin_v1_put_localentity_broker_deposit_provide_info(self, **params):
+        """Submit Deposit Questionnaire Broker (For local entities that require travel rule) (supporting network) (USER_DATA)
+
+        PUT /sapi/v1/localentity/broker/deposit/provide-info
+
+        https://developers.binance.com/en/docs/catalog/core-trading-wallet/api/rest-api/travel-rule#submit-deposit-questionnaire
+
+        :param subAccountId: required - External user ID.
+        :type subAccountId: str
+        :param depositId: required - Wallet deposit ID.
+        :type depositId: int
+        :param questionnaire: required - JSON format questionnaire answers.
+        :type questionnaire: str
+        :param beneficiaryPii: required - JSON format beneficiary Pii, see StandardPii section below
+        :type beneficiaryPii: str
+        :param network: optional
+        :type network: str
+        :param coin: optional
+        :type coin: str
+        :param amount: optional
+        :type amount: decimal
+        :param address: optional
+        :type address: str
+        :param addressTag: optional
+        :type addressTag: str
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "put", "localentity/broker/deposit/provide-info", signed=True, data=params, version=1
+        )
+
+    def margin_v1_post_localentity_broker_withdraw_apply(self, **params):
+        """Broker Withdraw (for brokers of local entities that require travel rule) (USER_DATA)
+
+        POST /sapi/v1/localentity/broker/withdraw/apply
+
+        https://developers.binance.com/en/docs/catalog/core-trading-wallet/api/rest-api/travel-rule#broker-withdraw
+
+        :param address: required
+        :type address: str
+        :param coin: required
+        :type coin: str
+        :param amount: required
+        :type amount: decimal
+        :param withdrawOrderId: required - withdrawID defined by the client (i.e. client's internal withdrawID)
+        :type withdrawOrderId: str
+        :param questionnaire: required - JSON format questionnaire answers.
+        :type questionnaire: str
+        :param originatorPii: required - JSON format originator Pii, see StandardPii section below
+        :type originatorPii: str
+        :param addressTag: optional - Secondary address identifier for coins like XRP,XMR etc.
+        :type addressTag: str
+        :param network: optional
+        :type network: str
+        :param addressName: optional - Description of the address. Address book cap is 200, space in name should be encoded into ``%20``
+        :type addressName: str
+        :param transactionFeeFlag: optional - When making internal transfer, ``true`` for returning the fee to the destination account; ``false`` for returning the fee back to the departure account. Default ``false``.
+        :type transactionFeeFlag: bool
+        :param walletType: optional - The wallet type for withdraw，0-spot wallet ，1-funding wallet. Default walletType is the current "selected wallet" under wallet->Fiat and Spot/Funding->Deposit
+        :type walletType: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "post", "localentity/broker/withdraw/apply", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_localentity_questionnaire_requirements(self, **params):
+        """Check Questionnaire Requirements (for local entities that require travel rule) (supporting network) (USER_DATA)
+
+        GET /sapi/v1/localentity/questionnaire-requirements
+
+        https://developers.binance.com/en/docs/catalog/core-trading-wallet/api/rest-api/travel-rule#check-questionnaire-requirements
+
+        :param recvWindow: optional
+        :type recvWindow: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "localentity/questionnaire-requirements", signed=True, data=params, version=1
+        )
+
+    def margin_v1_get_spot_open_symbol_list(self, **params):
+        """Get Open Symbol List (MARKET_DATA)
+
+        GET /sapi/v1/spot/open-symbol-list
+
+        https://developers.binance.com/en/docs/catalog/core-trading-wallet/api/rest-api/asset#get-open-symbol-list
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "spot/open-symbol-list", signed=False, data=params, version=1
+        )
+
+    def margin_v2_get_localentity_deposit_history(self, **params):
+        """Deposit History V2 (for local entities that required travel rule) (supporting network) (USER_DATA)
+
+        GET /sapi/v2/localentity/deposit/history
+
+        https://developers.binance.com/en/docs/catalog/core-trading-wallet/api/rest-api/travel-rule#deposit-history-v2
+
+        :param depositId: optional - Comma(,) separated list of wallet tran Ids.
+        :type depositId: int
+        :param txId: optional - Comma(,) separated list of transaction Ids.
+        :type txId: str
+        :param network: optional
+        :type network: str
+        :param coin: optional
+        :type coin: str
+        :param retrieveQuestionnaire: optional - true: return ``questionnaire`` within response.
+        :type retrieveQuestionnaire: bool
+        :param startTime: optional - Default: 90 days from current timestamp
+        :type startTime: int
+        :param endTime: optional - Default: present timestamp
+        :type endTime: int
+        :param offset: optional
+        :type offset: int
+        :param limit: optional
+        :type limit: int
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "get", "localentity/deposit/history", signed=True, data=params, version=2
+        )
+
+    def margin_v2_put_localentity_deposit_provide_info(self, **params):
+        """Submit Deposit Questionnaire V2 (For local entities that require travel rule) (supporting network) (USER_DATA)
+
+        PUT /sapi/v2/localentity/deposit/provide-info
+
+        https://developers.binance.com/en/docs/catalog/core-trading-wallet/api/rest-api/travel-rule#submit-deposit-questionnaire-v2
+
+        :param depositId: required - Wallet deposit ID
+        :type depositId: int
+        :param questionnaire: required - JSON format questionnaire answers.
+        :type questionnaire: str
+
+        :returns: API response
+
+        :raises: BinanceRequestException, BinanceAPIException
+
+        """
+        return self._request_margin_api(
+            "put", "localentity/deposit/provide-info", signed=True, data=params, version=2
         )

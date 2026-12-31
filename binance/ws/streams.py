@@ -110,6 +110,15 @@ class BinanceSocketManager:
 
         return self._conns[conn_id]
 
+    def _get_margin_v2_url(self) -> str:
+        # Margin user data stream v2 is served from the futures stream host
+        stream_url = self.FSTREAM_URL
+        if self.testnet:
+            stream_url = self.FSTREAM_TESTNET_URL
+        elif self.demo:
+            stream_url = self.FSTREAM_DEMO_URL
+        return f"{stream_url}private/"
+
     def _get_account_socket(
         self,
         path: str,
@@ -132,6 +141,7 @@ class BinanceSocketManager:
                 is_binary=is_binary,
                 user_timeout=self._user_timeout,
                 user_data_filter=user_data_filter,
+                margin_v2_url=self._get_margin_v2_url(),
                 https_proxy=self._client.https_proxy,
                 max_queue_size=self._max_queue_size,
                 **self.ws_kwargs,
@@ -1247,15 +1257,27 @@ class BinanceSocketManager:
             stream_url = self.DSTREAM_DEMO_URL
         return self._get_account_socket("coin_futures", stream_url=stream_url)
 
-    def margin_socket(self):
+    def margin_socket(self, use_v2: bool = False):
         """Start a websocket for cross-margin data
 
-        https://binance-docs.github.io/apidocs/spot/en/#listen-key-margin
+        https://developers.binance.com/docs/margin_trading/trade-data-stream
+
+        Accounts that Binance has migrated to the v2 margin user data stream are switched
+        to it automatically.
+
+        :param use_v2: optional - always use the v2 stream. It carries cross and isolated
+            margin events on one connection and adds the ``marginLevelChange`` and
+            ``liabilityChange`` events for cross margin.
+        :type use_v2: bool
 
         :returns: connection key string if successful, False otherwise
 
         Message Format - see Binance API docs for all types
         """
+        if use_v2:
+            return self._get_account_socket(
+                "margin_v2", stream_url=self._get_margin_v2_url()
+            )
         stream_url = self.STREAM_URL
         if self.testnet:
             stream_url = self.STREAM_TESTNET_URL
@@ -1316,7 +1338,10 @@ class BinanceSocketManager:
     def isolated_margin_socket(self, symbol: str):
         """Start a websocket for isolated margin data
 
-        https://binance-docs.github.io/apidocs/spot/en/#listen-key-isolated-margin
+        https://developers.binance.com/docs/margin_trading/trade-data-stream
+
+        For accounts that Binance has migrated to the v2 margin user data stream, the
+        socket carries the events of the whole margin account and not only of ``symbol``.
 
         :param symbol: required - symbol for the isolated margin account
         :type symbol: str
@@ -2005,9 +2030,11 @@ class ThreadedWebsocketManager(ThreadedApiManager):
             callback=callback, socket_name="coin_futures_user_socket", params={}
         )
 
-    def start_margin_socket(self, callback: Callable) -> str:
+    def start_margin_socket(self, callback: Callable, use_v2: bool = False) -> str:
         return self._start_async_socket(
-            callback=callback, socket_name="margin_socket", params={}
+            callback=callback,
+            socket_name="margin_socket",
+            params={"use_v2": True} if use_v2 else {},
         )
 
     def start_futures_socket(self, callback: Callable) -> str:

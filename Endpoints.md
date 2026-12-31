@@ -1,12 +1,12 @@
 > :warning: **Disclaimer**: 
 
- > * Before using the endpoints, please check the [API documentation](https://binance-docs.github.io/apidocs/#change-log) to be informed about the latest changes or possible bugs/problems. 
+ > * Before using the endpoints, please check the [API documentation](https://developers.binance.com/docs/binance-spot-api-docs/CHANGELOG) to be informed about the latest changes or possible bugs/problems. 
 
  > * Not all parameters are mandatory. Some parameters are only mandatory in specific conditions/types. Check the official documentation the type of each parameter and to know if a parameter is mandatory or optional. 
 
  > * This documentation only includes methods in client.py file. Websocket methods haven't (yet) been covered.
  
-### [Spot/Margin/Saving/Mining Endpoints](https://binance-docs.github.io/apidocs/spot/en/)
+### [Spot/Margin/Saving/Mining Endpoints](https://developers.binance.com/docs/binance-spot-api-docs/rest-api)
 - *Wallet Endpoints*
   - **GET /sapi/v1/system/status** (Fetch system status.)
     ```python 
@@ -318,24 +318,24 @@
     client.get_my_trades(symbol, startTime, endTime, fromId, limit, recvWindow)
     ```
 - *Margin Account/Trade*
-  - **POST /sapi/v1/margin/transfer (HMAC SHA256)** (Execute transfer between margin account and spot account(MARGIN).)
+  - **POST /sapi/v1/asset/transfer (HMAC SHA256)** (Execute transfer between margin account and spot account(MARGIN).)
     ```python 
     client.transfer_margin_to_spot(asset, amount, recvWindow)
     client.transfer_spot_to_margin(asset, amount, recvWindow)
     ```
-  - **POST /sapi/v1/margin/loan (HMAC SHA256)** (Apply for a loan(MARGIN).)
+  - **POST /sapi/v1/margin/borrow-repay (HMAC SHA256)** (Apply for a loan(MARGIN).)
     ```python 
     client.create_margin_loan(asset, isIsolated, symbol, amount, recvWindow)
     ```
-  - **POST /sapi/v1/margin/repay (HMAC SHA256)** (Repay loan for margin account (MARGIN).)
+  - **POST /sapi/v1/margin/borrow-repay (HMAC SHA256)** (Repay loan for margin account (MARGIN).)
     ```python 
     client.repay_margin_loan(asset, isIsolated, symbol, amount, recvWindow)
     ```
-  - **GET /sapi/v1/margin/asset** (Query Margin Asset (MARKET_DATA).)
+  - **GET /sapi/v1/margin/allAssets** (Query Margin Asset (MARKET_DATA).)
     ```python 
     client.get_margin_asset(asset)
     ```
-  - **GET /sapi/v1/margin/pair** (Query Cross Margin Pair (MARKET_DATA).)
+  - **GET /sapi/v1/margin/allPairs** (Query Cross Margin Pair (MARKET_DATA).)
     ```python 
     client.get_margin_symbol(symbol)
     ```
@@ -381,11 +381,11 @@
     client.transfer_margin_to_spot(asset, amount, recvWindow)
     client.transfer_spot_to_margin(asset, amount, recvWindow)
     ```
-  - **GET /sapi/v1/margin/loan (HMAC SHA256)** (Query Loan Record (USER_DATA).)
+  - **GET /sapi/v1/margin/borrow-repay (HMAC SHA256)** (Query Loan Record (USER_DATA).)
     ```python 
     client.get_margin_loan_details(asset, isolatedSymbol, txId, startTime, endTime, current, size, recvWindow)
     ```
-  - **GET /sapi/v1/margin/repay (HMAC SHA256)** (Query repay record (USER_DATA).)
+  - **GET /sapi/v1/margin/borrow-repay (HMAC SHA256)** (Query repay record (USER_DATA).)
     ```python 
     client.get_margin_repay_details(asset, isolatedSymbol, txId, startTime, endTime, current, size, recvWindow)
     ```
@@ -425,23 +425,23 @@
     ```python 
     client.get_max_margin_transfer(asset, isolatedSymbol, recvWindow)
     ```
-  - **POST /sapi/v1/margin/isolated/create (HMAC SHA256)** (Create Isolated Margin Account (MARGIN).)
+  - **POST /sapi/v1/margin/isolated/create (HMAC SHA256)** (Create Isolated Margin Account (MARGIN). Discontinued by Binance.)
     ```python 
     client.create_isolated_margin_account(base, quote, recvWindow)
     ```
-  - **POST /sapi/v1/margin/isolated/transfer (HMAC SHA256)** (Isolated Margin Account Transfer (MARGIN).)
+  - **POST /sapi/v1/margin/isolated/transfer (HMAC SHA256)** (Isolated Margin Account Transfer (MARGIN). Removed by Binance.)
     ```python 
     client.transfer_spot_to_isolated_margin(asset, symbol, amount, recvWindow)
     client.transfer_isolated_margin_to_spot(asset, symbol, amount, recvWindow)
     ```
-  - **GET /sapi/v1/margin/isolated/transfer (HMAC SHA256)** (Get Isolated Margin Transfer History (USER_DATA).)
+  - **GET /sapi/v1/margin/transfer (HMAC SHA256)** (Get Isolated Margin Transfer History (USER_DATA).)
   
     > :warning: Not yet implemented
   - **GET /sapi/v1/margin/isolated/account (HMAC SHA256)** (Query Isolated Margin Account Info (USER_DATA).)
     ```python 
     client.get_isolated_margin_account(symbols, recvWindow)
     ```
-  - **GET /sapi/v1/margin/isolated/pair (HMAC SHA256)** (Query Isolated Margin Symbol (USER_DATA).)
+  - **GET /sapi/v1/margin/isolated/allPairs (HMAC SHA256)** (Query Isolated Margin Symbol (USER_DATA).)
     ```python 
     client.get_isolated_margin_symbol(symbol, recvWindow)
     ```
@@ -491,29 +491,13 @@
     client.isolated_margin_stream_close(symbol, listenKey)
     ```
 - *Savings Endpoints*
-  - **GET /sapi/v1/lending/daily/product/list (HMAC SHA256)** (Get Flexible Product List (USER_DATA).)
-    ```python 
-    client.get_lending_product_list(status, featured, recvWindow)
-    ```
-  - **GET /sapi/v1/lending/daily/userLeftQuota (HMAC SHA256)** (Get Left Daily Purchase Quota of Flexible Product (USER_DATA).)
-    ```python 
-    client.get_lending_daily_quota_left(productId, recvWindow)
-    ```
   - **POST /sapi/v1/lending/daily/purchase (HMAC SHA256)** (Purchase Flexible Product (USER_DATA).)
     ```python 
-    client.purchase_lending_product(productId, amount, recvWindow)
-    ```
-  - **GET /sapi/v1/lending/daily/userRedemptionQuota (HMAC SHA256)** (Get Left Daily Redemption Quota of Flexible Product (USER_DATA).)
-    ```python 
-    client.get_lending_daily_redemption_quota(productId, type, recvWindow)
+    client.margin_v1_post_lending_daily_purchase(**params)
     ```
   - **POST /sapi/v1/lending/daily/redeem (HMAC SHA256)** (Redeem Flexible Product (USER_DATA).)
     ```python 
-    client.redeem_lending_product(productId, amount, type, recvWindow)
-    ```
-  - **GET /sapi/v1/lending/daily/token/position (HMAC SHA256)** (Get Flexible Product Position (USER_DATA).)
-    ```python 
-    client.get_lending_position(asset, recvWindow)
+    client.margin_v1_post_lending_daily_redeem(**params)
     ```
   - **GET /sapi/v1/lending/project/list (HMAC SHA256)** (Get Fixed and Activity Project List (USER_DATA).)
     ```python 
@@ -525,22 +509,6 @@
   - **GET /sapi/v1/lending/project/position/list (HMAC SHA256)** (Get Fixed/Activity Project Position (USER_DATA).)
 
     > :warning: Not yet implemented
-  - **GET /sapi/v1/lending/union/account (HMAC SHA256)** (Lending Account (USER_DATA).)
-    ```python 
-    client.get_lending_account(recvWindow)
-    ```
-  - **GET /sapi/v1/lending/union/purchaseRecord (HMAC SHA256)** (Get Purchase Record (USER_DATA).)
-    ```python 
-    client.get_lending_purchase_history(lendingType, asset, startTime, endTime, current, size, recvWindow)
-    ```
-  - **GET /sapi/v1/lending/union/redemptionRecord (HMAC SHA256)** (Get Redemption Record (USER_DATA).)
-    ```python 
-    client.get_lending_redemption_history(lendingType, asset, startTime, endTime, current, size, recvWindow)
-    ```
-  - **GET /sapi/v1/lending/union/interestHistory (HMAC SHA256)** (Get Interest History (USER_DATA).)
-    ```python 
-    client.get_lending_interest_history(lendingType, asset, startTime, endTime, current, size, recvWindow)
-    ```
   - **POST /sapi/v1/lending/positionChanged (HMAC SHA256)** (Change Fixed/Activity Position to Daily Position (USER_DATA).)
     ```python 
     client.change_fixed_activity_to_daily_position(projectId, lot, positionId, recvWindow)
@@ -565,7 +533,7 @@
     > :warning: Not yet implemented
 - *BSwap Endpoints*
     > :warning: Not yet implemented
-### [USDT-M Futures](https://binance-docs.github.io/apidocs/futures/en/)
+### [USDT-M Futures](https://developers.binance.com/docs/derivatives/usds-margined-futures/general-info)
 - *Market Data Endpoints*
   - **GET /fapi/v1/ping** (Test connectivity to the Rest API.)
     ```python 
@@ -779,111 +747,111 @@
     > :warning: Not yet implemented
 - *User Data Streams*
     > :warning: Not yet implemented
-### [Vanilla Options](https://binance-docs.github.io/apidocs/voptions/en/)
+### [Vanilla Options](https://developers.binance.com/docs/derivatives/option/general-info)
 - *Quoting interface*
-  - **GET /vapi/v1/ping** (Test connectivity)
+  - **GET /eapi/v1/ping** (Test connectivity)
     ```python 
     client.options_ping()
     ```
-  - **GET /vapi/v1/time** (Get server time)
+  - **GET /eapi/v1/time** (Get server time)
     ```python 
     client.options_time()
     ```
-  - **GET /vapi/v1/optionInfo** (Get current trading pair info)
+  - **GET /eapi/v1/optionInfo** (Get current trading pair info)
     ```python 
     client.options_info()
     ```
-  - **GET /vapi/v1/exchangeInfo** (Get current limit info and trading pair info)
+  - **GET /eapi/v1/exchangeInfo** (Get current limit info and trading pair info)
     ```python 
     client.options_exchange_info()
     ```
-  - **GET /vapi/v1/index** (Get the spot index price)
+  - **GET /eapi/v1/index** (Get the spot index price)
     ```python 
     client.options_index_price(underlying)
     ```
-  - **GET /vapi/v1/ticker** (Get the latest price)
+  - **GET /eapi/v1/ticker** (Get the latest price)
     ```python 
     client.options_price(symbol)
     ```
-  - **GET /vapi/v1/mark** (Get the latest mark price)
+  - **GET /eapi/v1/mark** (Get the latest mark price)
     ```python 
     client.options_mark_price(symbol)
     ```
-  - **GET /vapi/v1/depth** (Depth information)
+  - **GET /eapi/v1/depth** (Depth information)
     ```python 
     client.options_order_book(symbol, limit)
     ```
-  - **GET /vapi/v1/klines** (Candle data)
+  - **GET /eapi/v1/klines** (Candle data)
     ```python 
     client.options_klines(symbol, interval, startTime, endTime, limit)
     ```
-  - **GET /vapi/v1/trades** (Recently completed Option trades)
+  - **GET /eapi/v1/trades** (Recently completed Option trades)
     ```python 
     client.options_recent_trades(symbol, limit)
     ```
-  - **GET /vapi/v1/historicalTrades** (Query trade history)
+  - **GET /eapi/v1/historicalTrades** (Query trade history)
     ```python 
     client.options_historical_trades(symbol, fromId, limit)
     ```
 - *Account and trading interface*
-  - **GET /vapi/v1/account (HMAC SHA256)** (Account asset info (USER_DATA))
+  - **GET /eapi/v1/account (HMAC SHA256)** (Account asset info (USER_DATA))
     ```python 
     client.options_account_info(recvWindow)
     ```
-  - **POST /vapi/v1/transfer (HMAC SHA256)** (Funds transfer (USER_DATA))
+  - **POST /eapi/v1/transfer (HMAC SHA256)** (Funds transfer (USER_DATA))
     ```python 
     client.options_funds_transfer(currency, type, amount, recvWindow)
     ```
-  - **GET /vapi/v1/position (HMAC SHA256)** (Option holdings info (USER_DATA))
+  - **GET /eapi/v1/position (HMAC SHA256)** (Option holdings info (USER_DATA))
     ```python 
     client.options_positions(symbol, recvWindow)
     ```
-  - **POST /vapi/v1/bill (HMAC SHA256)** (Account funding flow (USER_DATA))
+  - **GET /eapi/v1/bill (HMAC SHA256)** (Account funding flow (USER_DATA))
     ```python 
     client.options_bill(currency, recordId, startTime, endTime, limit, recvWindow)
     ```
-  - **POST /vapi/v1/order (HMAC SHA256)** (Option order (TRADE))
+  - **POST /eapi/v1/order (HMAC SHA256)** (Option order (TRADE))
     ```python 
     client.options_place_order(symbol, side, type, quantity, price, timeInForce, reduceOnly, postOnly, \
         newOrderRespType, clientOrderId, recvWindow, recvWindow)
     ```
-  - **POST /vapi/v1/batchOrders (HMAC SHA256)** (Place Multiple Option orders (TRADE))
+  - **POST /eapi/v1/batchOrders (HMAC SHA256)** (Place Multiple Option orders (TRADE))
     ```python 
     client.options_place_batch_order(orders, recvWindow)
     ```
-  - **DELETE /vapi/v1/order (HMAC SHA256)** (Cancel Option order (TRADE))
+  - **DELETE /eapi/v1/order (HMAC SHA256)** (Cancel Option order (TRADE))
     ```python 
     client.options_cancel_order(symbol, orderId, clientOrderId, recvWindow)
     ```
-  - **DELETE /vapi/v1/batchOrders (HMAC SHA256)** (Cancel Multiple Option orders (TRADE))
+  - **DELETE /eapi/v1/batchOrders (HMAC SHA256)** (Cancel Multiple Option orders (TRADE))
     ```python 
     client.options_cancel_batch_order(symbol, orderIds, clientOrderIds, recvWindow)
     ```
-  - **DELETE /vapi/v1/allOpenOrders (HMAC SHA256)** (Cancel all Option orders (TRADE))
+  - **DELETE /eapi/v1/allOpenOrders (HMAC SHA256)** (Cancel all Option orders (TRADE))
     ```python 
     client.options_cancel_all_orders(symbol, recvWindow)
     ```
-  - **GET /vapi/v1/order (HMAC SHA256)** (Query Option order (TRADE))
+  - **GET /eapi/v1/order (HMAC SHA256)** (Query Option order (TRADE))
     ```python 
     client.options_query_order(symbol, orderId, clientOrderId, recvWindow)
     ```
-  - **GET /vapi/v1/openOrders (HMAC SHA256)** (Query current pending Option orders (TRADE))
+  - **GET /eapi/v1/openOrders (HMAC SHA256)** (Query current pending Option orders (TRADE))
     ```python 
     client.options_query_pending_orders(symbol, orderId, startTime, endTime, limit, recvWindow)
     ```
-  - **GET /vapi/v1/historyOrders (HMAC SHA256)** (Query Option order history (TRADE))
+  - **GET /eapi/v1/historyOrders (HMAC SHA256)** (Query Option order history (TRADE))
     ```python 
     client.options_query_order_history(symbol, orderId, startTime, endTime, limit, recvWindow)
     ```
-  - **GET /vapi/v1/userTrades (HMAC SHA256)** (Option Trade List (USER_DATA))
+  - **GET /eapi/v1/userTrades (HMAC SHA256)** (Option Trade List (USER_DATA))
     ```python 
     client.options_user_trades(symbol, fromId, startTime, endTime, limit, recvWindow)
     ```
-### [COIN-M Futures](https://binance-docs.github.io/apidocs/delivery/en/)
+### [COIN-M Futures](https://developers.binance.com/docs/derivatives/coin-margined-futures/general-info)
 > :warning: Not yet implemented
-### [USDT-M Futures testnet](https://binance-docs.github.io/apidocs/testnet/en/)
+### [USDT-M Futures testnet](https://developers.binance.com/docs/derivatives/usds-margined-futures/general-info)
 > :warning: Not yet implemented  
-### [COIN-M Futures testnet](https://binance-docs.github.io/apidocs/delivery_testnet/en/)
+### [COIN-M Futures testnet](https://developers.binance.com/docs/derivatives/coin-margined-futures/general-info)
 > :warning: Not yet implemented  
 	- **GET /sapi/v1/loan/vip/ongoing/orders**
     ```python
@@ -917,22 +885,23 @@
 
 	- **POST /papi/v1/repay-futures-negative-balance**
     ```python
-    client.papi_v1_post_repay_futures_negative_balance(**params)
+    client.papi_repay_futures_negative_balance(**params)
     ```
 
 	- **POST /eapi/v1/block/order/execute**
     ```python
-    client.options_v1_post_block_order_execute(**params)
+    client.options_accept_block_trade_order(**params)
     ```
 
-	- **GET /sapi/v1/margin/dust**
+	- **POST /sapi/v1/asset/dust-btc**
     ```python
-    client.margin_v1_get_margin_dust(**params)
+    client.get_dust_assets(**params)
+    client.get_margin_dust_assets(**params)
     ```
 
 	- **GET /dapi/v1/trades**
     ```python
-    client.futures_coin_v1_get_trades(**params)
+    client.futures_coin_recent_trades(**params)
     ```
 
 	- **POST /api/v3/orderList/otoco**
@@ -952,7 +921,7 @@
 
 	- **POST /fapi/v1/order/test**
     ```python
-    client.futures_v1_post_order_test(**params)
+    client.futures_create_test_order(**params)
     ```
 
 	- **POST /sapi/v1/broker/subAccount/blvt**
@@ -975,11 +944,6 @@
     client.margin_v1_get_margin_trade_coeff(**params)
     ```
 
-	- **GET /sapi/v1/sub-account/futures/positionRisk**
-    ```python
-    client.margin_v1_get_sub_account_futures_position_risk(**params)
-    ```
-
 	- **GET /dapi/v1/orderAmendment**
     ```python
     client.futures_coin_v1_get_order_amendment(**params)
@@ -987,7 +951,7 @@
 
 	- **GET /papi/v1/margin/openOrders**
     ```python
-    client.papi_v1_get_margin_open_orders(**params)
+    client.papi_get_margin_open_orders(**params)
     ```
 
 	- **GET /sapi/v1/margin/available-inventory**
@@ -1007,27 +971,22 @@
 
 	- **POST /papi/v1/asset-collection**
     ```python
-    client.papi_v1_post_asset_collection(**params)
+    client.papi_fund_asset_collection(**params)
     ```
 
 	- **GET /papi/v1/um/trade/asyn/id**
     ```python
-    client.papi_v1_get_um_trade_asyn_id(**params)
+    client.papi_get_um_trade_asyn_id(**params)
     ```
 
 	- **POST /sapi/v1/staking/redeem**
     ```python
-    client.margin_v1_post_staking_redeem(**params)
+    client.redeem_staking_product(**params)
     ```
 
 	- **GET /sapi/v1/loan/income**
     ```python
     client.margin_v1_get_loan_income(**params)
-    ```
-
-	- **GET /eapi/v1/depth**
-    ```python
-    client.options_v1_get_depth(**params)
     ```
 
 	- **GET /dapi/v1/pmAccountInfo**
@@ -1077,12 +1036,12 @@
 
 	- **GET /sapi/v1/bnbBurn**
     ```python
-    client.margin_v1_get_bnb_burn(**params)
+    client.get_bnb_burn_spot_margin(**params)
     ```
 
 	- **GET /papi/v1/um/order**
     ```python
-    client.papi_v1_get_um_order(**params)
+    client.papi_get_um_order(**params)
     ```
 
 	- **GET /sapi/v1/mining/statistics/user/status**
@@ -1092,17 +1051,12 @@
 
 	- **POST /sapi/v1/staking/purchase**
     ```python
-    client.margin_v1_post_staking_purchase(**params)
+    client.purchase_staking_product(**params)
     ```
 
 	- **POST /sapi/v1/giftcard/redeemCode**
     ```python
-    client.margin_v1_post_giftcard_redeem_code(**params)
-    ```
-
-	- **GET /eapi/v1/userTrades**
-    ```python
-    client.options_v1_get_user_trades(**params)
+    client.gift_card_redeem(**params)
     ```
 
 	- **GET /sapi/v1/broker/transfer/futures**
@@ -1157,7 +1111,7 @@
 
 	- **GET /sapi/v1/margin/exchange-small-liability-history**
     ```python
-    client.margin_v1_get_margin_exchange_small_liability_history(**params)
+    client.get_small_liability_exchange_history(**params)
     ```
 
 	- **GET /sapi/v1/mining/hash-transfer/config/details/list**
@@ -1185,7 +1139,7 @@
     client.margin_v1_post_sub_account_eoptions_enable(**params)
     ```
 
-	- **POST /papi/v1/ping**
+	- **GET /papi/v1/ping**
     ```python
     client.papi_v1_post_ping(**params)
     ```
@@ -1202,7 +1156,7 @@
 
 	- **PUT /fapi/v1/order**
     ```python
-    client.futures_v1_put_order(**params)
+    client.futures_modify_order(**params)
     ```
 
 	- **GET /sapi/v1/eth-staking/eth/history/stakingHistory**
@@ -1212,22 +1166,17 @@
 
 	- **GET /papi/v1/um/conditional/openOrder**
     ```python
-    client.papi_v1_get_um_conditional_open_order(**params)
+    client.papi_get_um_conditional_open_order(**params)
     ```
 
 	- **GET /dapi/v1/openOrders**
     ```python
-    client.futures_coin_v1_get_open_orders(**params)
-    ```
-
-	- **GET /eapi/v1/order**
-    ```python
-    client.options_v1_get_order(**params)
+    client.futures_coin_get_open_orders(**params)
     ```
 
 	- **POST /sapi/v1/convert/acceptQuote**
     ```python
-    client.margin_v1_post_convert_accept_quote(**params)
+    client.convert_accept_quote(**params)
     ```
 
 	- **GET /sapi/v1/staking/stakingRecord**
@@ -1242,12 +1191,13 @@
 
 	- **GET /eapi/v1/block/order/orders**
     ```python
-    client.options_v1_get_block_order_orders(**params)
+    client.options_get_block_trade_orders(**params)
     ```
 
 	- **GET /sapi/v1/asset/transfer**
     ```python
-    client.margin_v1_get_asset_transfer(**params)
+    client.new_transfer_history(**params)
+    client.query_universal_transfer_history(**params)
     ```
 
 	- **GET /sapi/v1/loan/vip/collateral/account**
@@ -1267,7 +1217,7 @@
 
 	- **POST /sapi/v1/margin/isolated/account**
     ```python
-    client.margin_v1_post_margin_isolated_account(**params)
+    client.enable_isolated_margin_account(**params)
     ```
 
 	- **GET /dapi/v1/fundingInfo**
@@ -1277,12 +1227,12 @@
 
 	- **GET /papi/v1/cm/leverageBracket**
     ```python
-    client.papi_v1_get_cm_leverage_bracket(**params)
+    client.papi_get_cm_leverage_bracket(**params)
     ```
 
 	- **POST /sapi/v1/simple-earn/locked/subscribe**
     ```python
-    client.margin_v1_post_simple_earn_locked_subscribe(**params)
+    client.subscribe_simple_earn_locked_product(**params)
     ```
 
 	- **GET /sapi/v1/margin/leverageBracket**
@@ -1305,9 +1255,10 @@
     client.margin_v1_get_convert_order_status(**params)
     ```
 
-	- **POST /sapi/v1/margin/dust**
+	- **POST /sapi/v1/asset/dust**
     ```python
-    client.margin_v1_post_margin_dust(**params)
+    client.transfer_dust(**params)
+    client.transfer_margin_dust(**params)
     ```
 
 	- **GET /sapi/v1/broker/subAccountApi/ipRestriction**
@@ -1317,12 +1268,12 @@
 
 	- **GET /papi/v1/um/conditional/allOrders**
     ```python
-    client.papi_v1_get_um_conditional_all_orders(**params)
+    client.papi_get_um_conditional_all_orders(**params)
     ```
 
 	- **PUT /eapi/v1/block/order/create**
     ```python
-    client.options_v1_put_block_order_create(**params)
+    client.options_extend_block_trade_order(**params)
     ```
 
 	- **POST /sapi/v1/dci/product/subscribe**
@@ -1337,7 +1288,7 @@
 
 	- **GET /dapi/v1/positionRisk**
     ```python
-    client.futures_coin_v1_get_position_risk(**params)
+    client.futures_coin_position_information(**params)
     ```
 
 	- **POST /eapi/v1/countdownCancelAll**
@@ -1347,7 +1298,7 @@
 
 	- **POST /papi/v1/repay-futures-switch**
     ```python
-    client.papi_v1_post_repay_futures_switch(**params)
+    client.papi_repay_futures_switch(**params)
     ```
 
 	- **POST /sapi/v1/mining/hash-transfer/config/cancel**
@@ -1362,12 +1313,12 @@
 
 	- **POST /eapi/v1/block/order/create**
     ```python
-    client.options_v1_post_block_order_create(**params)
+    client.options_create_block_trade_order(**params)
     ```
 
 	- **GET /sapi/v1/capital/deposit/subAddress**
     ```python
-    client.margin_v1_get_capital_deposit_sub_address(**params)
+    client.get_subaccount_deposit_address(**params)
     ```
 
 	- **GET /sapi/v1/mining/payment/list**
@@ -1397,57 +1348,52 @@
 
 	- **PUT /papi/v1/um/order**
     ```python
-    client.papi_v1_put_um_order(**params)
-    ```
-
-	- **GET /sapi/v1/sub-account/futures/accountSummary**
-    ```python
-    client.margin_v1_get_sub_account_futures_account_summary(**params)
+    client.papi_modify_um_order(**params)
     ```
 
 	- **GET /papi/v1/um/symbolConfig**
     ```python
-    client.papi_v1_get_um_symbol_config(**params)
+    client.papi_get_um_symbol_config(**params)
     ```
 
 	- **GET /papi/v1/um/userTrades**
     ```python
-    client.papi_v1_get_um_user_trades(**params)
+    client.papi_get_um_user_trades(**params)
     ```
 
 	- **GET /sapi/v1/staking/productList**
     ```python
-    client.margin_v1_get_staking_product_list(**params)
+    client.get_staking_product_list(**params)
     ```
 
 	- **POST /sapi/v1/asset/get-funding-asset**
     ```python
-    client.margin_v1_post_asset_get_funding_asset(**params)
+    client.funding_wallet(**params)
     ```
 
 	- **POST /sapi/v1/bnbBurn**
     ```python
-    client.margin_v1_post_bnb_burn(**params)
+    client.toggle_bnb_burn_spot_margin(**params)
     ```
 
 	- **POST /papi/v1/um/order**
     ```python
-    client.papi_v1_post_um_order(**params)
+    client.papi_create_um_order(**params)
     ```
 
 	- **GET /dapi/v1/order/asyn**
     ```python
-    client.futures_coin_v1_get_order_asyn(**params)
+    client.futures_coin_account_order_history_download(**params)
     ```
 
 	- **GET /sapi/v1/c2c/orderMatch/listUserOrderHistory**
     ```python
-    client.margin_v1_get_c2c_order_match_list_user_order_history(**params)
+    client.get_c2c_trade_history(**params)
     ```
 
 	- **POST /sapi/v1/simple-earn/flexible/subscribe**
     ```python
-    client.margin_v1_post_simple_earn_flexible_subscribe(**params)
+    client.subscribe_simple_earn_flexible_product(**params)
     ```
 
 	- **POST /sapi/v1/broker/transfer/futures**
@@ -1457,7 +1403,7 @@
 
 	- **POST /api/v3/order/cancelReplace**
     ```python
-    client.v3_post_order_cancel_replace(**params)
+    client.cancel_replace_order(**params)
     ```
 
 	- **POST /sapi/v1/sol-staking/sol/stake**
@@ -1482,7 +1428,7 @@
 
 	- **GET /fapi/v1/symbolConfig**
     ```python
-    client.futures_v1_get_symbol_config(**params)
+    client.futures_symbol_config(**params)
     ```
 
 	- **GET /sapi/v1/sol-staking/sol/history/unclaimedRewards**
@@ -1497,7 +1443,7 @@
 
 	- **GET /sapi/v1/sub-account/universalTransfer**
     ```python
-    client.margin_v1_get_sub_account_universal_transfer(**params)
+    client.get_universal_transfer_history(**params)
     ```
 
 	- **GET /sapi/v1/sol-staking/sol/history/boostRewardsHistory**
@@ -1517,7 +1463,7 @@
 
 	- **DELETE /sapi/v1/margin/orderList**
     ```python
-    client.margin_v1_delete_margin_order_list(**params)
+    client.cancel_margin_oco_order(**params)
     ```
 
 	- **GET /sapi/v1/mining/pub/coinList**
@@ -1545,29 +1491,32 @@
     client.margin_v1_post_capital_deposit_credit_apply(**params)
     ```
 
-	- **PUT /fapi/v1/batchOrder**
+	- **PUT /fapi/v1/batchOrders**
     ```python
     client.futures_v1_put_batch_order(**params)
     ```
 
 	- **GET /sapi/v1/fiat/payments**
     ```python
-    client.margin_v1_get_fiat_payments(**params)
+    client.get_fiat_payments_history(**params)
     ```
 
 	- **GET /api/v3/myPreventedMatches**
     ```python
-    client.v3_get_my_prevented_matches(**params)
+    client.get_prevented_matches(**params)
     ```
 
 	- **GET /dapi/v1/forceOrders**
     ```python
-    client.futures_coin_v1_get_force_orders(**params)
+    client.futures_coin_liquidation_orders(**params)
     ```
 
 	- **POST /sapi/v1/asset/transfer**
     ```python
-    client.margin_v1_post_asset_transfer(**params)
+    client.make_universal_transfer(**params)
+    client.transfer_margin_to_spot(**params)
+    client.transfer_spot_to_margin(**params)
+    client.universal_transfer(**params)
     ```
 
 	- **GET /sapi/v1/mining/statistics/user/list**
@@ -1590,19 +1539,14 @@
     client.margin_v1_get_managed_subaccount_fetch_future_asset(**params)
     ```
 
-	- **GET /dapi/v1/pmExchangeInfo**
-    ```python
-    client.futures_coin_v1_get_pm_exchange_info(**params)
-    ```
-
 	- **POST /sapi/v1/convert/getQuote**
     ```python
-    client.margin_v1_post_convert_get_quote(**params)
+    client.convert_request_quote(**params)
     ```
 
 	- **GET /api/v3/uiKlines**
     ```python
-    client.v3_get_ui_klines(**params)
+    client.get_ui_klines(**params)
     ```
 
 	- **GET /sapi/v1/margin/rateLimit/order**
@@ -1617,7 +1561,7 @@
 
 	- **GET /fapi/v1/commissionRate**
     ```python
-    client.futures_v1_get_commission_rate(**params)
+    client.futures_commission_rate(**params)
     ```
 
 	- **GET /sapi/v1/sol-staking/sol/history/rateHistory**
@@ -1632,12 +1576,13 @@
 
 	- **GET /eapi/v1/block/user-trades**
     ```python
-    client.options_v1_get_block_user_trades(**params)
+    client.options_account_get_block_trades(**params)
     ```
 
 	- **GET /dapi/v1/order/asyn/id**
     ```python
-    client.futures_coin_v1_get_order_asyn_id(**params)
+    client.futures_coin_account_order_history_download_link(**params)
+    client.futures_coin_accout_order_history_download_link(**params)
     ```
 
 	- **GET /sapi/v1/sol-staking/account**
@@ -1652,7 +1597,7 @@
 
 	- **POST /sapi/v1/sub-account/transfer/subToMaster**
     ```python
-    client.margin_v1_post_sub_account_transfer_sub_to_master(**params)
+    client.make_subaccount_to_master_transfer(**params)
     ```
 
 	- **POST /sapi/v1/portfolio/repay-futures-switch**
@@ -1662,12 +1607,12 @@
 
 	- **GET /sapi/v1/giftcard/buyCode/token-limit**
     ```python
-    client.margin_v1_get_giftcard_buy_code_token_limit(**params)
+    client.gift_card_fetch_token_limit(**params)
     ```
 
 	- **GET /sapi/v1/capital/deposit/subHisrec**
     ```python
-    client.margin_v1_get_capital_deposit_sub_hisrec(**params)
+    client.get_subaccount_deposit_history(**params)
     ```
 
 	- **POST /sapi/v1/loan/vip/borrow**
@@ -1677,17 +1622,17 @@
 
 	- **GET /papi/v1/um/order/asyn/id**
     ```python
-    client.papi_v1_get_um_order_asyn_id(**params)
+    client.papi_get_um_order_asyn_id(**params)
     ```
 
 	- **GET /papi/v1/cm/account**
     ```python
-    client.papi_v1_get_cm_account(**params)
+    client.papi_get_cm_account(**params)
     ```
 
 	- **DELETE /papi/v1/um/conditional/order**
     ```python
-    client.papi_v1_delete_um_conditional_order(**params)
+    client.papi_cancel_um_conditional_order(**params)
     ```
 
 	- **GET /sapi/v2/loan/flexible/ltv/adjustment/history**
@@ -1702,7 +1647,7 @@
 
 	- **PUT /papi/v1/cm/order**
     ```python
-    client.papi_v1_put_cm_order(**params)
+    client.papi_modify_cm_order(**params)
     ```
 
 	- **GET /sapi/v1/broker/subAccount/futuresSummary**
@@ -1712,17 +1657,17 @@
 
 	- **GET /dapi/v1/continuousKlines**
     ```python
-    client.futures_coin_v1_get_continuous_klines(**params)
+    client.futures_coin_continous_klines(**params)
     ```
 
 	- **GET /fapi/v1/accountConfig**
     ```python
-    client.futures_v1_get_account_config(**params)
+    client.futures_account_config(**params)
     ```
 
 	- **DELETE /dapi/v1/batchOrders**
     ```python
-    client.futures_coin_v1_delete_batch_orders(**params)
+    client.futures_coin_cancel_orders(**params)
     ```
 
 	- **GET /sapi/v1/broker/subAccount/spotSummary**
@@ -1732,7 +1677,7 @@
 
 	- **GET /papi/v1/margin/openOrderList**
     ```python
-    client.papi_v1_get_margin_open_order_list(**params)
+    client.papi_get_margin_open_order_list(**params)
     ```
 
 	- **POST /sapi/v1/sub-account/blvt/enable**
@@ -1742,7 +1687,7 @@
 
 	- **GET /dapi/v1/trade/asyn**
     ```python
-    client.futures_coin_v1_get_trade_asyn(**params)
+    client.futures_coin_account_trade_history_download(**params)
     ```
 
 	- **GET /sapi/v1/algo/spot/historicalOrders**
@@ -1757,32 +1702,22 @@
 
 	- **GET /eapi/v1/openInterest**
     ```python
-    client.options_v1_get_open_interest(**params)
+    client.options_open_interest(**params)
     ```
 
 	- **GET /papi/v1/um/adlQuantile**
     ```python
-    client.papi_v1_get_um_adl_quantile(**params)
-    ```
-
-	- **GET /eapi/v1/account**
-    ```python
-    client.options_v1_get_account(**params)
+    client.papi_get_um_adl_quantile(**params)
     ```
 
 	- **POST /sapi/v1/sub-account/universalTransfer**
     ```python
-    client.margin_v1_post_sub_account_universal_transfer(**params)
+    client.make_subaccount_universal_transfer(**params)
     ```
 
 	- **GET /papi/v1/margin/allOrderList**
     ```python
-    client.papi_v1_get_margin_all_order_list(**params)
-    ```
-
-	- **GET /fapi/v2/ticker/price**
-    ```python
-    client.futures_v2_get_ticker_price(**params)
+    client.papi_get_margin_all_order_list(**params)
     ```
 
 	- **GET /sapi/v1/loan/borrow/history**
@@ -1792,7 +1727,7 @@
 
 	- **GET /papi/v1/um/account**
     ```python
-    client.papi_v1_get_um_account(**params)
+    client.papi_get_um_account(**params)
     ```
 
 	- **POST /sapi/v1/lending/auto-invest/redeem**
@@ -1807,7 +1742,7 @@
 
 	- **GET /dapi/v1/fundingRate**
     ```python
-    client.futures_coin_v1_get_funding_rate(**params)
+    client.futures_coin_funding_rate(**params)
     ```
 
 	- **GET /fapi/v1/trade/asyn/id**
@@ -1827,12 +1762,12 @@
 
 	- **GET /papi/v1/um/income**
     ```python
-    client.papi_v1_get_um_income(**params)
+    client.papi_get_um_income_history(**params)
     ```
 
 	- **GET /papi/v1/um/openOrders**
     ```python
-    client.papi_v1_get_um_open_orders(**params)
+    client.papi_get_um_open_orders(**params)
     ```
 
 	- **GET /eapi/v1/marginAccount**
@@ -1842,7 +1777,7 @@
 
 	- **GET /dapi/v1/premiumIndex**
     ```python
-    client.futures_coin_v1_get_premium_index(**params)
+    client.futures_coin_mark_price(**params)
     ```
 
 	- **POST /sapi/v1/localentity/withdraw/apply**
@@ -1852,22 +1787,22 @@
 
 	- **GET /sapi/v1/margin/orderList**
     ```python
-    client.margin_v1_get_margin_order_list(**params)
+    client.get_margin_oco_order(**params)
     ```
 
 	- **GET /papi/v1/um/feeBurn**
     ```python
-    client.papi_v1_get_um_fee_burn(**params)
+    client.papi_get_um_fee_burn(**params)
     ```
 
 	- **GET /fapi/v1/multiAssetsMargin**
     ```python
-    client.futures_v1_get_multi_assets_margin(**params)
+    client.futures_get_multi_assets_mode(**params)
     ```
 
 	- **GET /sapi/v1/giftcard/verify**
     ```python
-    client.margin_v1_get_giftcard_verify(**params)
+    client.gift_card_verify(**params)
     ```
 
 	- **GET /sapi/v1/asset/wallet/balance**
@@ -1882,7 +1817,7 @@
 
 	- **GET /sapi/v1/margin/crossMarginCollateralRatio**
     ```python
-    client.margin_v1_get_margin_cross_margin_collateral_ratio(**params)
+    client.get_cross_margin_collateral_ratio(**params)
     ```
 
 	- **POST /sapi/v2/eth-staking/eth/stake**
@@ -1897,12 +1832,12 @@
 
 	- **GET /dapi/v1/exchangeInfo**
     ```python
-    client.futures_coin_v1_get_exchange_info(**params)
+    client.futures_coin_exchange_info(**params)
     ```
 
 	- **POST /sapi/v1/sub-account/futures/enable**
     ```python
-    client.margin_v1_post_sub_account_futures_enable(**params)
+    client.enable_subaccount_futures(**params)
     ```
 
 	- **GET /sapi/v1/lending/auto-invest/index/info**
@@ -1912,17 +1847,17 @@
 
 	- **GET /sapi/v2/sub-account/futures/positionRisk**
     ```python
-    client.margin_v2_get_sub_account_futures_position_risk(**params)
+    client.get_subaccount_futures_positionrisk(**params)
     ```
 
 	- **GET /sapi/v1/sub-account/margin/account**
     ```python
-    client.margin_v1_get_sub_account_margin_account(**params)
+    client.get_subaccount_margin_details(**params)
     ```
 
 	- **GET /papi/v1/rateLimit/order**
     ```python
-    client.papi_v1_get_rate_limit_order(**params)
+    client.papi_get_rate_limit(**params)
     ```
 
 	- **GET /sapi/v1/sol-staking/sol/history/redemptionHistory**
@@ -1932,7 +1867,7 @@
 
 	- **GET /fapi/v1/markPriceKlines**
     ```python
-    client.futures_v1_get_mark_price_klines(**params)
+    client.futures_mark_price_klines(**params)
     ```
 
 	- **GET /sapi/v1/broker/rebate/futures/recentRecord**
@@ -1947,12 +1882,7 @@
 
 	- **GET /dapi/v1/aggTrades**
     ```python
-    client.futures_coin_v1_get_agg_trades(**params)
-    ```
-
-	- **GET /eapi/v1/exchangeInfo**
-    ```python
-    client.options_v1_get_exchange_info(**params)
+    client.futures_coin_aggregate_trades(**params)
     ```
 
 	- **GET /sapi/v1/lending/auto-invest/target-asset/roi/list**
@@ -1967,7 +1897,7 @@
 
 	- **POST /sapi/v1/sub-account/futures/transfer**
     ```python
-    client.margin_v1_post_sub_account_futures_transfer(**params)
+    client.make_subaccount_futures_transfer(**params)
     ```
 
 	- **PUT /fapi/v1/batchOrders**
@@ -1987,7 +1917,9 @@
 
 	- **GET /sapi/v1/margin/borrow-repay**
     ```python
-    client.margin_v1_get_margin_borrow_repay(**params)
+    client.get_margin_loan_details(**params)
+    client.get_margin_repay_details(**params)
+    client.margin_get_borrow_repay_records(**params)
     ```
 
 	- **GET /sapi/v1/loan/repay/history**
@@ -1997,12 +1929,12 @@
 
 	- **GET /dapi/v2/leverageBracket**
     ```python
-    client.futures_coin_v2_get_leverage_bracket(**params)
+    client.futures_coin_leverage_bracket(**params)
     ```
 
 	- **GET /fapi/v1/indexPriceKlines**
     ```python
-    client.futures_v1_get_index_price_klines(**params)
+    client.futures_index_price_klines(**params)
     ```
 
 	- **POST /sapi/v1/convert/limit/placeOrder**
@@ -2017,7 +1949,7 @@
 
 	- **GET /dapi/v1/historicalTrades**
     ```python
-    client.futures_coin_v1_get_historical_trades(**params)
+    client.futures_coin_historical_trades(**params)
     ```
 
 	- **DELETE /sapi/v1/broker/subAccountApi/ipRestriction/ipList**
@@ -2027,7 +1959,7 @@
 
 	- **GET /sapi/v1/staking/personalLeftQuota**
     ```python
-    client.margin_v1_get_staking_personal_left_quota(**params)
+    client.get_personal_left_quota(**params)
     ```
 
 	- **POST /sapi/v1/sub-account/virtualSubAccount**
@@ -2037,12 +1969,12 @@
 
 	- **GET /sapi/v1/staking/position**
     ```python
-    client.margin_v1_get_staking_position(**params)
+    client.get_staking_position(**params)
     ```
 
 	- **GET /papi/v1/um/income/asyn/id**
     ```python
-    client.papi_v1_get_um_income_asyn_id(**params)
+    client.papi_get_um_income_asyn_id(**params)
     ```
 
 	- **PUT /sapi/v1/localentity/deposit/provide-info**
@@ -2057,7 +1989,7 @@
 
 	- **POST /sapi/v1/sub-account/transfer/subToSub**
     ```python
-    client.margin_v1_post_sub_account_transfer_sub_to_sub(**params)
+    client.make_subaccount_to_subaccount_transfer(**params)
     ```
 
 	- **GET /fapi/v1/orderAmendment**
@@ -2072,17 +2004,17 @@
 
 	- **GET /sapi/v1/account/apiRestrictions**
     ```python
-    client.margin_v1_get_account_api_restrictions(**params)
+    client.get_account_api_permissions(**params)
     ```
 
 	- **GET /papi/v1/um/allOrders**
     ```python
-    client.papi_v1_get_um_all_orders(**params)
+    client.papi_get_um_all_orders(**params)
     ```
 
 	- **POST /sapi/v1/giftcard/createCode**
     ```python
-    client.margin_v1_post_giftcard_create_code(**params)
+    client.gift_card_create(**params)
     ```
 
 	- **GET /sapi/v1/lending/auto-invest/rebalance/history**
@@ -2105,29 +2037,19 @@
     client.margin_v2_get_loan_flexible_borrow_history(**params)
     ```
 
-	- **POST /sapi/v1/asset/dust**
-    ```python
-    client.margin_v1_post_asset_dust(**params)
-    ```
-
 	- **GET /sapi/v1/capital/contract/convertible-coins**
     ```python
     client.margin_v1_get_capital_contract_convertible_coins(**params)
     ```
 
-	- **POST /sapi/v1/asset/dust-btc**
-    ```python
-    client.margin_v1_post_asset_dust_btc(**params)
-    ```
-
 	- **GET /papi/v1/um/conditional/openOrders**
     ```python
-    client.papi_v1_get_um_conditional_open_orders(**params)
+    client.papi_get_um_conditional_open_orders(**params)
     ```
 
 	- **GET /sapi/v1/sub-account/spotSummary**
     ```python
-    client.margin_v1_get_sub_account_spot_summary(**params)
+    client.query_subaccount_spot_summary(**params)
     ```
 
 	- **POST /sapi/v1/broker/subAccountApi/permission/vanillaOptions**
@@ -2140,14 +2062,9 @@
     client.margin_v1_get_lending_auto_invest_redeem_history(**params)
     ```
 
-	- **GET /fapi/v3/positionRisk**
-    ```python
-    client.futures_v3_get_position_risk(**params)
-    ```
-
 	- **GET /dapi/v1/klines**
     ```python
-    client.futures_coin_v1_get_klines(**params)
+    client.futures_coin_klines(**params)
     ```
 
 	- **GET /sapi/v2/localentity/withdraw/history**
@@ -2158,11 +2075,6 @@
 	- **GET /sapi/v1/eth-staking/eth/history/redemptionHistory**
     ```python
     client.margin_v1_get_eth_staking_eth_history_redemption_history(**params)
-    ```
-
-	- **POST /eapi/v1/transfer**
-    ```python
-    client.options_v1_post_transfer(**params)
     ```
 
 	- **GET /fapi/v1/feeBurn**
@@ -2182,12 +2094,12 @@
 
 	- **DELETE /dapi/v1/order**
     ```python
-    client.futures_coin_v1_delete_order(**params)
+    client.futures_coin_cancel_order(**params)
     ```
 
 	- **POST /sapi/v3/asset/getUserAsset**
     ```python
-    client.margin_v3_post_asset_get_user_asset(**params)
+    client.get_user_asset(**params)
     ```
 
 	- **POST /sapi/v1/loan/vip/repay**
@@ -2197,7 +2109,7 @@
 
 	- **GET /sapi/v2/sub-account/futures/accountSummary**
     ```python
-    client.margin_v2_get_sub_account_futures_account_summary(**params)
+    client.get_subaccount_futures_summary(**params)
     ```
 
 	- **GET /dapi/v1/commissionRate**
@@ -2207,12 +2119,7 @@
 
 	- **GET /papi/v1/um/conditional/orderHistory**
     ```python
-    client.papi_v1_get_um_conditional_order_history(**params)
-    ```
-
-	- **GET /fapi/v3/balance**
-    ```python
-    client.futures_v3_get_balance(**params)
+    client.papi_get_um_conditional_order_history(**params)
     ```
 
 	- **GET /sapi/v1/convert/assetInfo**
@@ -2227,7 +2134,7 @@
 
 	- **GET /sapi/v1/giftcard/cryptography/rsa-public-key**
     ```python
-    client.margin_v1_get_giftcard_cryptography_rsa_public_key(**params)
+    client.gift_card_fetch_rsa_public_key(**params)
     ```
 
 	- **POST /sapi/v1/broker/universalTransfer**
@@ -2237,12 +2144,14 @@
 
 	- **GET /dapi/v1/allOrders**
     ```python
-    client.futures_coin_v1_get_all_orders(**params)
+    client.futures_coin_get_all_orders(**params)
     ```
 
 	- **POST /sapi/v1/margin/borrow-repay**
     ```python
-    client.margin_v1_post_margin_borrow_repay(**params)
+    client.create_margin_loan(**params)
+    client.margin_borrow_repay(**params)
+    client.repay_margin_loan(**params)
     ```
 
 	- **GET /fapi/v1/assetIndex**
@@ -2252,12 +2161,12 @@
 
 	- **GET /api/v3/rateLimit/order**
     ```python
-    client.v3_get_rate_limit_order(**params)
+    client.get_current_order_count(**params)
     ```
 
 	- **GET /papi/v1/um/orderAmendment**
     ```python
-    client.papi_v1_get_um_order_amendment(**params)
+    client.papi_get_um_order_amendment(**params)
     ```
 
 	- **GET /sapi/v1/account/apiRestrictions/ipRestriction**
@@ -2272,7 +2181,7 @@
 
 	- **POST /papi/v1/um/conditional/order**
     ```python
-    client.papi_v1_post_um_conditional_order(**params)
+    client.papi_create_um_conditional_order(**params)
     ```
 
 	- **PUT /dapi/v1/batchOrders**
@@ -2282,7 +2191,7 @@
 
 	- **DELETE /api/v3/openOrders**
     ```python
-    client.v3_delete_open_orders(**params)
+    client.cancel_all_open_orders(**params)
     ```
 
 	- **GET /sapi/v1/margin/delist-schedule**
@@ -2297,42 +2206,32 @@
 
 	- **GET /papi/v1/cm/positionRisk**
     ```python
-    client.papi_v1_get_cm_position_risk(**params)
+    client.papi_get_cm_position_risk(**params)
     ```
 
 	- **GET /papi/v1/cm/income**
     ```python
-    client.papi_v1_get_cm_income(**params)
+    client.papi_get_cm_income_history(**params)
     ```
 
 	- **POST /sapi/v1/giftcard/buyCode**
     ```python
-    client.margin_v1_post_giftcard_buy_code(**params)
-    ```
-
-	- **GET /fapi/v1/balance**
-    ```python
-    client.futures_v1_get_balance(**params)
+    client.gift_card_create_dual_token(**params)
     ```
 
 	- **GET /api/v3/myAllocations**
     ```python
-    client.v3_get_my_allocations(**params)
+    client.get_allocations(**params)
     ```
 
 	- **GET /papi/v1/margin/order**
     ```python
-    client.papi_v1_get_margin_order(**params)
+    client.papi_get_margin_order(**params)
     ```
 
 	- **GET /sapi/v1/loan/ltv/adjustment/history**
     ```python
     client.margin_v1_get_loan_ltv_adjustment_history(**params)
-    ```
-
-	- **POST /dapi/v1/batchOrders**
-    ```python
-    client.futures_coin_v1_post_batch_orders(**params)
     ```
 
 	- **GET /sapi/v1/localentity/withdraw/history**
@@ -2342,7 +2241,7 @@
 
 	- **GET /sapi/v1/sub-account/status**
     ```python
-    client.margin_v1_get_sub_account_status(**params)
+    client.get_subaccount_futures_margin_status(**params)
     ```
 
 	- **POST /sapi/v2/sub-account/subAccountApi/ipRestriction**
@@ -2352,7 +2251,7 @@
 
 	- **GET /dapi/v1/trade/asyn/id**
     ```python
-    client.futures_coin_v1_get_trade_asyn_id(**params)
+    client.futures_coin_account_trade_history_download_link(**params)
     ```
 
 	- **GET /fapi/v1/rateLimit/order**
@@ -2377,12 +2276,12 @@
 
 	- **GET /papi/v1/repay-futures-switch**
     ```python
-    client.papi_v1_get_repay_futures_switch(**params)
+    client.papi_get_repay_futures_switch(**params)
     ```
 
 	- **POST /sapi/v1/margin/max-leverage**
     ```python
-    client.margin_v1_post_margin_max_leverage(**params)
+    client.set_margin_max_leverage(**params)
     ```
 
 	- **DELETE /sapi/v1/account/apiRestrictions/ipRestriction/ipList**
@@ -2400,24 +2299,14 @@
     client.margin_v1_get_managed_subaccount_margin_asset(**params)
     ```
 
-	- **GET /sapi/v3/sub-account/assets**
-    ```python
-    client.margin_v3_get_sub_account_assets(**params)
-    ```
-
 	- **GET /fapi/v1/continuousKlines**
     ```python
-    client.futures_v1_get_continuous_klines(**params)
+    client.futures_continuous_klines(**params)
     ```
 
 	- **GET /sapi/v1/sub-account/futures/internalTransfer**
     ```python
-    client.margin_v1_get_sub_account_futures_internal_transfer(**params)
-    ```
-
-	- **GET /sapi/v1/capital/withdraw/apply**
-    ```python
-    client.margin_v1_get_capital_withdraw_apply(**params)
+    client.get_sub_account_futures_transfer_history(**params)
     ```
 
 	- **POST /sapi/v1/sub-account/subAccountApi/ipRestriction/ipList**
@@ -2427,7 +2316,7 @@
 
 	- **POST /sapi/v1/staking/setAutoStaking**
     ```python
-    client.margin_v1_post_staking_set_auto_staking(**params)
+    client.set_auto_staking(**params)
     ```
 
 	- **POST /fapi/v1/feeBurn**
@@ -2437,7 +2326,7 @@
 
 	- **POST /sapi/v1/simple-earn/flexible/redeem**
     ```python
-    client.margin_v1_post_simple_earn_flexible_redeem(**params)
+    client.redeem_simple_earn_flexible_product(**params)
     ```
 
 	- **GET /sapi/v1/broker/subAccount/marginSummary**
@@ -2457,7 +2346,7 @@
 
 	- **POST /sapi/v1/margin/exchange-small-liability**
     ```python
-    client.margin_v1_post_margin_exchange_small_liability(**params)
+    client.exchange_small_liability_assets(**params)
     ```
 
 	- **GET /sapi/v2/loan/flexible/collateral/data**
@@ -2467,7 +2356,7 @@
 
 	- **POST /papi/v1/margin/repay-debt**
     ```python
-    client.papi_v1_post_margin_repay_debt(**params)
+    client.papi_get_margin_repay_debt(**params)
     ```
 
 	- **GET /sapi/v1/sol-staking/sol/history/bnsolRewardsHistory**
@@ -2487,12 +2376,7 @@
 
 	- **GET /sapi/v1/margin/interestRateHistory**
     ```python
-    client.margin_v1_get_margin_interest_rate_history(**params)
-    ```
-
-	- **POST /api/v3/orderList/oco**
-    ```python
-    client.v3_post_order_list_oco(**params)
+    client.margin_interest_rate_history(**params)
     ```
 
 	- **GET /sapi/v1/managed-subaccount/query-trans-log**
@@ -2507,17 +2391,12 @@
 
 	- **GET /papi/v1/um/positionRisk**
     ```python
-    client.papi_v1_get_um_position_risk(**params)
+    client.papi_get_um_position_risk(**params)
     ```
 
 	- **POST /sapi/v1/sub-account/margin/transfer**
     ```python
-    client.margin_v1_post_sub_account_margin_transfer(**params)
-    ```
-
-	- **GET /fapi/v1/positionRisk**
-    ```python
-    client.futures_v1_get_position_risk(**params)
+    client.make_subaccount_margin_transfer(**params)
     ```
 
 	- **GET /sapi/v1/lending/auto-invest/all/asset**
@@ -2547,12 +2426,12 @@
 
 	- **GET /papi/v1/um/accountConfig**
     ```python
-    client.papi_v1_get_um_account_config(**params)
+    client.papi_get_um_account_config(**params)
     ```
 
 	- **GET /papi/v1/cm/adlQuantile**
     ```python
-    client.papi_v1_get_cm_adl_quantile(**params)
+    client.papi_get_cm_adl_quantile(**params)
     ```
 
 	- **GET /sapi/v1/sub-account/transaction-statistics**
@@ -2562,32 +2441,27 @@
 
 	- **PUT /fapi/v1/listenKey**
     ```python
-    client.futures_v1_put_listen_key(**params)
+    client.futures_stream_keepalive(**params)
     ```
 
 	- **GET /sapi/v1/margin/openOrderList**
     ```python
-    client.margin_v1_get_margin_open_order_list(**params)
-    ```
-
-	- **GET /api/v3/acccount**
-    ```python
-    client.v3_get_acccount(**params)
+    client.get_open_margin_oco_orders(**params)
     ```
 
 	- **GET /sapi/v1/fiat/orders**
     ```python
-    client.margin_v1_get_fiat_orders(**params)
+    client.get_fiat_deposit_withdraw_history(**params)
     ```
 
 	- **GET /papi/v1/margin/allOrders**
     ```python
-    client.papi_v1_get_margin_all_orders(**params)
+    client.papi_get_margin_all_orders(**params)
     ```
 
 	- **POST /sapi/v1/sub-account/margin/enable**
     ```python
-    client.margin_v1_post_sub_account_margin_enable(**params)
+    client.enable_subaccount_margin(**params)
     ```
 
 	- **GET /sapi/v1/managed-subaccount/deposit/address**
@@ -2597,7 +2471,7 @@
 
 	- **DELETE /sapi/v1/margin/isolated/account**
     ```python
-    client.margin_v1_delete_margin_isolated_account(**params)
+    client.disable_isolated_margin_account(**params)
     ```
 
 	- **GET /sapi/v2/portfolio/account**
@@ -2622,7 +2496,7 @@
 
 	- **GET /sapi/v1/convert/tradeFlow**
     ```python
-    client.margin_v1_get_convert_trade_flow(**params)
+    client.get_convert_trade_history(**params)
     ```
 
 	- **GET /sapi/v1/localentity/deposit/history**
@@ -2652,32 +2526,27 @@
 
 	- **GET /papi/v1/margin/myTrades**
     ```python
-    client.papi_v1_get_margin_my_trades(**params)
+    client.papi_get_margin_my_trades(**params)
     ```
 
 	- **GET /sapi/v1/pay/transactions**
     ```python
-    client.margin_v1_get_pay_transactions(**params)
+    client.get_pay_trade_history(**params)
     ```
 
 	- **GET /papi/v1/um/leverageBracket**
     ```python
-    client.papi_v1_get_um_leverage_bracket(**params)
+    client.papi_get_um_leverage_bracket(**params)
     ```
 
 	- **GET /papi/v1/margin/orderList**
     ```python
-    client.papi_v1_get_margin_order_list(**params)
-    ```
-
-	- **GET /dapi/v1/allForceOrders**
-    ```python
-    client.futures_coin_v1_get_all_force_orders(**params)
+    client.papi_get_margin_order_list(**params)
     ```
 
 	- **GET /sapi/v1/margin/isolated/accountLimit**
     ```python
-    client.margin_v1_get_margin_isolated_account_limit(**params)
+    client.get_enabled_isolated_margin_account_limit(**params)
     ```
 
 	- **GET /sapi/v1/lending/auto-invest/history/list**
@@ -2687,12 +2556,12 @@
 
 	- **GET /dapi/v1/account**
     ```python
-    client.futures_coin_v1_get_account(**params)
+    client.futures_coin_account(**params)
     ```
 
 	- **GET /dapi/v1/markPriceKlines**
     ```python
-    client.futures_coin_v1_get_mark_price_klines(**params)
+    client.futures_coin_mark_price_klines(**params)
     ```
 
 	- **POST /sapi/v1/loan/customize/margin_call**
@@ -2707,7 +2576,7 @@
 
 	- **DELETE /eapi/v1/block/order/create**
     ```python
-    client.options_v1_delete_block_order_create(**params)
+    client.options_cancel_block_trade_order(**params)
     ```
 
 	- **GET /sapi/v1/managed-subaccount/accountSnapshot**
@@ -2717,12 +2586,12 @@
 
 	- **GET /fapi/v1/constituents**
     ```python
-    client.futures_v1_get_constituents(**params)
+    client.futures_index_price_constituents(**params)
     ```
 
 	- **GET /dapi/v1/indexPriceKlines**
     ```python
-    client.futures_coin_v1_get_index_price_klines(**params)
+    client.futures_coin_index_price_klines(**params)
     ```
 
 	- **GET /sapi/v1/broker/subAccountApi/commission/coinFutures**
@@ -2737,12 +2606,12 @@
 
 	- **GET /sapi/v1/sub-account/transfer/subUserHistory**
     ```python
-    client.margin_v1_get_sub_account_transfer_sub_user_history(**params)
+    client.get_subaccount_transfer_history(**params)
     ```
 
 	- **POST /sapi/v1/sub-account/futures/internalTransfer**
     ```python
-    client.margin_v1_post_sub_account_futures_internal_transfer(**params)
+    client.create_sub_account_futures_transfer(**params)
     ```
 
 	- **GET /sapi/v1/loan/ongoing/orders**
@@ -2757,22 +2626,17 @@
 
 	- **GET /eapi/v1/block/order/execute**
     ```python
-    client.options_v1_get_block_order_execute(**params)
+    client.options_get_block_trade_order(**params)
     ```
 
 	- **GET /papi/v2/um/account**
     ```python
-    client.papi_v2_get_um_account(**params)
+    client.papi_get_um_account_v2(**params)
     ```
 
 	- **POST /sapi/v1/margin/order/oco**
     ```python
-    client.margin_v1_post_margin_order_oco(**params)
-    ```
-
-	- **GET /api/v1/portfolio/negative-balance-exchange-record**
-    ```python
-    client.v1_get_portfolio_negative_balance_exchange_record(**params)
+    client.create_margin_oco_order(**params)
     ```
 
 	- **POST /sapi/v1/algo/futures/newOrderVp**
@@ -2782,7 +2646,7 @@
 
 	- **DELETE /papi/v1/um/order**
     ```python
-    client.papi_v1_delete_um_order(**params)
+    client.papi_cancel_um_order(**params)
     ```
 
 	- **POST /fapi/v1/convert/getQuote**
@@ -2797,12 +2661,12 @@
 
 	- **GET /dapi/v1/userTrades**
     ```python
-    client.futures_coin_v1_get_user_trades(**params)
+    client.futures_coin_account_trades(**params)
     ```
 
 	- **POST /papi/v1/um/feeBurn**
     ```python
-    client.papi_v1_post_um_fee_burn(**params)
+    client.papi_set_um_fee_burn(**params)
     ```
 
 	- **POST /sapi/v1/portfolio/redeem**
@@ -2812,17 +2676,12 @@
 
 	- **POST /fapi/v1/multiAssetsMargin**
     ```python
-    client.futures_v1_post_multi_assets_margin(**params)
+    client.futures_change_multi_assets_mode(**params)
     ```
 
 	- **POST /sapi/v1/lending/auto-invest/plan/add**
     ```python
     client.margin_v1_post_lending_auto_invest_plan_add(**params)
-    ```
-
-	- **GET /eapi/v1/historyOrders**
-    ```python
-    client.options_v1_get_history_orders(**params)
     ```
 
 	- **GET /sapi/v1/lending/auto-invest/source-asset/list**
@@ -2872,7 +2731,7 @@
 
 	- **POST /dapi/v1/order**
     ```python
-    client.futures_coin_v1_post_order(**params)
+    client.futures_coin_create_order(**params)
     ```
 
 	- **GET /sapi/v1/managed-subaccount/queryTransLogForTradeParent**
@@ -2887,12 +2746,13 @@
 
 	- **GET /sapi/v1/sub-account/margin/accountSummary**
     ```python
-    client.margin_v1_get_sub_account_margin_account_summary(**params)
+    client.get_subaccount_margin_summary(**params)
     ```
 
-	- **GET /sapi/v1/margin/dribblet**
+	- **GET /sapi/v1/asset/dribblet**
     ```python
-    client.margin_v1_get_margin_dribblet(**params)
+    client.get_dust_log(**params)
+    client.get_margin_dustlog(**params)
     ```
 
 	- **GET /eapi/v1/exerciseHistory**
@@ -2912,7 +2772,7 @@
 
 	- **GET /sapi/v1/simple-earn/locked/position**
     ```python
-    client.margin_v1_get_simple_earn_locked_position(**params)
+    client.get_simple_earn_locked_product_position(**params)
     ```
 
 	- **GET /sapi/v1/mining/pub/algoList**
@@ -2922,7 +2782,7 @@
 
 	- **GET /dapi/v1/ticker/bookTicker**
     ```python
-    client.futures_coin_v1_get_ticker_book_ticker(**params)
+    client.futures_coin_orderbook_ticker(**params)
     ```
 
 	- **GET /eapi/v1/blockTrades**
@@ -2937,12 +2797,7 @@
 
 	- **GET /papi/v1/cm/orderAmendment**
     ```python
-    client.papi_v1_get_cm_order_amendment(**params)
-    ```
-
-	- **GET /sapi/v4/sub-account/assets**
-    ```python
-    client.margin_v4_get_sub_account_assets(**params)
+    client.papi_get_cm_order_amendment(**params)
     ```
 
 	- **GET /sapi/v1/mining/worker/list**
@@ -2952,12 +2807,12 @@
 
 	- **DELETE /sapi/v1/margin/openOrders**
     ```python
-    client.margin_v1_delete_margin_open_orders(**params)
+    client.cancel_all_open_margin_orders(**params)
     ```
 
 	- **GET /dapi/v1/constituents**
     ```python
-    client.futures_coin_v1_get_constituents(**params)
+    client.futures_coin_index_price_constituents(**params)
     ```
 
 	- **GET /sapi/v1/dci/product/list**
@@ -3283,5 +3138,510 @@
 	- **POST /fapi/v1/stock/contract**
     ```python
     client.futures_v1_post_stock_contract(**params)
+    ```
+
+	- **GET /sapi/v1/algo/futures/historicalOrders**
+    ```python
+    client.margin_v1_get_algo_futures_historical_orders(**params)
+    ```
+
+	- **GET /sapi/v1/algo/futures/openOrders**
+    ```python
+    client.margin_v1_get_algo_futures_open_orders(**params)
+    ```
+
+	- **GET /sapi/v1/algo/futures/subOrders**
+    ```python
+    client.margin_v1_get_algo_futures_sub_orders(**params)
+    ```
+
+	- **GET /sapi/v2/loan/flexible/liquidation/history**
+    ```python
+    client.margin_v2_get_loan_flexible_liquidation_history(**params)
+    ```
+
+	- **GET /sapi/v2/loan/interestRateHistory**
+    ```python
+    client.margin_v2_get_loan_interest_rate_history(**params)
+    ```
+
+	- **DELETE /eapi/v1/listenKey**
+    ```python
+    client.options_v1_delete_listen_key(**params)
+    ```
+
+	- **PUT /eapi/v1/listenKey**
+    ```python
+    client.options_v1_put_listen_key(**params)
+    ```
+
+	- **POST /eapi/v1/listenKey**
+    ```python
+    client.options_v1_post_listen_key(**params)
+    ```
+
+	- **GET /papi/v1/cm/algo/algoOrder**
+    ```python
+    client.papi_v1_get_cm_algo_algo_order(**params)
+    ```
+
+	- **GET /papi/v1/cm/algo/allAlgoOrders**
+    ```python
+    client.papi_v1_get_cm_algo_all_algo_orders(**params)
+    ```
+
+	- **DELETE /papi/v1/cm/algo/allOpenOrders**
+    ```python
+    client.papi_v1_delete_cm_algo_all_open_orders(**params)
+    ```
+
+	- **GET /papi/v1/cm/algo/openAlgoOrders**
+    ```python
+    client.papi_v1_get_cm_algo_open_algo_orders(**params)
+    ```
+
+	- **DELETE /papi/v1/cm/algo/order**
+    ```python
+    client.papi_v1_delete_cm_algo_order(**params)
+    ```
+
+	- **POST /papi/v1/cm/algo/order**
+    ```python
+    client.papi_v1_post_cm_algo_order(**params)
+    ```
+
+	- **GET /sapi/v1/portfolio/account**
+    ```python
+    client.margin_v1_get_portfolio_account(**params)
+    ```
+
+	- **GET /sapi/v1/portfolio/asset-index-price**
+    ```python
+    client.margin_v1_get_portfolio_asset_index_price(**params)
+    ```
+
+	- **POST /sapi/v1/portfolio/auto-collection**
+    ```python
+    client.margin_v1_post_portfolio_auto_collection(**params)
+    ```
+
+	- **POST /sapi/v1/portfolio/bnb-transfer**
+    ```python
+    client.margin_v1_post_portfolio_bnb_transfer(**params)
+    ```
+
+	- **GET /sapi/v1/portfolio/earn-asset-balance**
+    ```python
+    client.margin_v1_get_portfolio_earn_asset_balance(**params)
+    ```
+
+	- **POST /sapi/v1/portfolio/earn-asset-transfer**
+    ```python
+    client.margin_v1_post_portfolio_earn_asset_transfer(**params)
+    ```
+
+	- **GET /sapi/v1/portfolio/interest-history**
+    ```python
+    client.margin_v1_get_portfolio_interest_history(**params)
+    ```
+
+	- **GET /sapi/v1/portfolio/margin-asset-leverage**
+    ```python
+    client.margin_v1_get_portfolio_margin_asset_leverage(**params)
+    ```
+
+	- **GET /sapi/v1/portfolio/pmLoan**
+    ```python
+    client.margin_v1_get_portfolio_pm_loan(**params)
+    ```
+
+	- **GET /sapi/v1/portfolio/pmloan-history**
+    ```python
+    client.margin_v1_get_portfolio_pmloan_history(**params)
+    ```
+
+	- **POST /sapi/v1/portfolio/repay**
+    ```python
+    client.margin_v1_post_portfolio_repay(**params)
+    ```
+
+	- **POST /sapi/v1/portfolio/repay-futures-negative-balance**
+    ```python
+    client.margin_v1_post_portfolio_repay_futures_negative_balance(**params)
+    ```
+
+	- **GET /sapi/v1/portfolio/repay-futures-switch**
+    ```python
+    client.margin_v1_get_portfolio_repay_futures_switch(**params)
+    ```
+
+	- **GET /sapi/v2/portfolio/retail/collateralRate**
+    ```python
+    client.margin_v2_get_portfolio_retail_collateral_rate(**params)
+    ```
+
+	- **GET /sapi/v1/fiat/get-order-detail**
+    ```python
+    client.margin_v1_get_fiat_get_order_detail(**params)
+    ```
+
+	- **GET /sapi/v1/margin/api-key-list**
+    ```python
+    client.margin_v1_get_margin_api_key_list(**params)
+    ```
+
+	- **POST /sapi/v1/margin/apiKey**
+    ```python
+    client.margin_v1_post_margin_api_key(**params)
+    ```
+
+	- **DELETE /sapi/v1/margin/apiKey**
+    ```python
+    client.margin_v1_delete_margin_api_key(**params)
+    ```
+
+	- **GET /sapi/v1/margin/apiKey**
+    ```python
+    client.margin_v1_get_margin_api_key(**params)
+    ```
+
+	- **PUT /sapi/v1/margin/apiKey/ip**
+    ```python
+    client.margin_v1_put_margin_api_key_ip(**params)
+    ```
+
+	- **GET /sapi/v1/margin/limit-price-pairs**
+    ```python
+    client.margin_v1_get_margin_limit_price_pairs(**params)
+    ```
+
+	- **GET /sapi/v1/margin/list-schedule**
+    ```python
+    client.margin_v1_get_margin_list_schedule(**params)
+    ```
+
+	- **GET /sapi/v1/margin/myPreventedMatches**
+    ```python
+    client.margin_v1_get_margin_my_prevented_matches(**params)
+    ```
+
+	- **GET /sapi/v1/margin/restricted-asset**
+    ```python
+    client.margin_v1_get_margin_restricted_asset(**params)
+    ```
+
+	- **GET /sapi/v1/margin/risk-based-liquidation-ratio**
+    ```python
+    client.margin_v1_get_margin_risk_based_liquidation_ratio(**params)
+    ```
+
+	- **GET /sapi/v2/margin/capital-flow**
+    ```python
+    client.margin_v2_get_margin_capital_flow(**params)
+    ```
+
+	- **GET /sapi/v1/rebate/taxQuery**
+    ```python
+    client.margin_v1_get_rebate_tax_query(**params)
+    ```
+
+	- **GET /sapi/v1/bfusd/account**
+    ```python
+    client.margin_v1_get_bfusd_account(**params)
+    ```
+
+	- **GET /sapi/v1/bfusd/history/rateHistory**
+    ```python
+    client.margin_v1_get_bfusd_history_rate_history(**params)
+    ```
+
+	- **GET /sapi/v1/bfusd/history/redemptionHistory**
+    ```python
+    client.margin_v1_get_bfusd_history_redemption_history(**params)
+    ```
+
+	- **GET /sapi/v1/bfusd/history/rewardsHistory**
+    ```python
+    client.margin_v1_get_bfusd_history_rewards_history(**params)
+    ```
+
+	- **GET /sapi/v1/bfusd/history/subscriptionHistory**
+    ```python
+    client.margin_v1_get_bfusd_history_subscription_history(**params)
+    ```
+
+	- **POST /sapi/v1/bfusd/redeem**
+    ```python
+    client.margin_v1_post_bfusd_redeem(**params)
+    ```
+
+	- **POST /sapi/v1/bfusd/subscribe**
+    ```python
+    client.margin_v1_post_bfusd_subscribe(**params)
+    ```
+
+	- **GET /sapi/v1/rwusd/account**
+    ```python
+    client.margin_v1_get_rwusd_account(**params)
+    ```
+
+	- **GET /sapi/v1/rwusd/history/rateHistory**
+    ```python
+    client.margin_v1_get_rwusd_history_rate_history(**params)
+    ```
+
+	- **GET /sapi/v1/rwusd/history/redemptionHistory**
+    ```python
+    client.margin_v1_get_rwusd_history_redemption_history(**params)
+    ```
+
+	- **GET /sapi/v1/rwusd/history/rewardsHistory**
+    ```python
+    client.margin_v1_get_rwusd_history_rewards_history(**params)
+    ```
+
+	- **GET /sapi/v1/rwusd/history/subscriptionHistory**
+    ```python
+    client.margin_v1_get_rwusd_history_subscription_history(**params)
+    ```
+
+	- **GET /sapi/v1/rwusd/quota**
+    ```python
+    client.margin_v1_get_rwusd_quota(**params)
+    ```
+
+	- **POST /sapi/v1/rwusd/redeem**
+    ```python
+    client.margin_v1_post_rwusd_redeem(**params)
+    ```
+
+	- **POST /sapi/v1/rwusd/subscribe**
+    ```python
+    client.margin_v1_post_rwusd_subscribe(**params)
+    ```
+
+	- **GET /sapi/v1/simple-earn/flexible/history/collateralRecord**
+    ```python
+    client.margin_v1_get_simple_earn_flexible_history_collateral_record(**params)
+    ```
+
+	- **GET /sapi/v1/simple-earn/flexible/history/rateHistory**
+    ```python
+    client.margin_v1_get_simple_earn_flexible_history_rate_history(**params)
+    ```
+
+	- **GET /sapi/v1/simple-earn/flexible/history/rewardsRecord**
+    ```python
+    client.margin_v1_get_simple_earn_flexible_history_rewards_record(**params)
+    ```
+
+	- **GET /sapi/v1/simple-earn/flexible/personalLeftQuota**
+    ```python
+    client.margin_v1_get_simple_earn_flexible_personal_left_quota(**params)
+    ```
+
+	- **POST /sapi/v1/simple-earn/flexible/setAutoSubscribe**
+    ```python
+    client.margin_v1_post_simple_earn_flexible_set_auto_subscribe(**params)
+    ```
+
+	- **GET /sapi/v1/simple-earn/flexible/subscriptionPreview**
+    ```python
+    client.margin_v1_get_simple_earn_flexible_subscription_preview(**params)
+    ```
+
+	- **GET /sapi/v1/simple-earn/locked/history/rewardsRecord**
+    ```python
+    client.margin_v1_get_simple_earn_locked_history_rewards_record(**params)
+    ```
+
+	- **GET /sapi/v1/simple-earn/locked/personalLeftQuota**
+    ```python
+    client.margin_v1_get_simple_earn_locked_personal_left_quota(**params)
+    ```
+
+	- **POST /sapi/v1/simple-earn/locked/setAutoSubscribe**
+    ```python
+    client.margin_v1_post_simple_earn_locked_set_auto_subscribe(**params)
+    ```
+
+	- **GET /sapi/v1/simple-earn/locked/subscriptionPreview**
+    ```python
+    client.margin_v1_get_simple_earn_locked_subscription_preview(**params)
+    ```
+
+	- **GET /sapi/v1/eth-staking/eth/history/rateHistory**
+    ```python
+    client.margin_v1_get_eth_staking_eth_history_rate_history(**params)
+    ```
+
+	- **GET /sapi/v1/eth-staking/eth/quota**
+    ```python
+    client.margin_v1_get_eth_staking_eth_quota(**params)
+    ```
+
+	- **GET /sapi/v1/eth-staking/wbeth/history/unwrapHistory**
+    ```python
+    client.margin_v1_get_eth_staking_wbeth_history_unwrap_history(**params)
+    ```
+
+	- **GET /sapi/v1/eth-staking/wbeth/history/wrapHistory**
+    ```python
+    client.margin_v1_get_eth_staking_wbeth_history_wrap_history(**params)
+    ```
+
+	- **GET /sapi/v1/onchain-yields/account**
+    ```python
+    client.margin_v1_get_onchain_yields_account(**params)
+    ```
+
+	- **GET /sapi/v1/onchain-yields/locked/history/redemptionRecord**
+    ```python
+    client.margin_v1_get_onchain_yields_locked_history_redemption_record(**params)
+    ```
+
+	- **GET /sapi/v1/onchain-yields/locked/history/rewardsRecord**
+    ```python
+    client.margin_v1_get_onchain_yields_locked_history_rewards_record(**params)
+    ```
+
+	- **GET /sapi/v1/onchain-yields/locked/history/subscriptionRecord**
+    ```python
+    client.margin_v1_get_onchain_yields_locked_history_subscription_record(**params)
+    ```
+
+	- **GET /sapi/v1/onchain-yields/locked/list**
+    ```python
+    client.margin_v1_get_onchain_yields_locked_list(**params)
+    ```
+
+	- **GET /sapi/v1/onchain-yields/locked/personalLeftQuota**
+    ```python
+    client.margin_v1_get_onchain_yields_locked_personal_left_quota(**params)
+    ```
+
+	- **GET /sapi/v1/onchain-yields/locked/position**
+    ```python
+    client.margin_v1_get_onchain_yields_locked_position(**params)
+    ```
+
+	- **POST /sapi/v1/onchain-yields/locked/redeem**
+    ```python
+    client.margin_v1_post_onchain_yields_locked_redeem(**params)
+    ```
+
+	- **POST /sapi/v1/onchain-yields/locked/setAutoSubscribe**
+    ```python
+    client.margin_v1_post_onchain_yields_locked_set_auto_subscribe(**params)
+    ```
+
+	- **POST /sapi/v1/onchain-yields/locked/setRedeemOption**
+    ```python
+    client.margin_v1_post_onchain_yields_locked_set_redeem_option(**params)
+    ```
+
+	- **POST /sapi/v1/onchain-yields/locked/subscribe**
+    ```python
+    client.margin_v1_post_onchain_yields_locked_subscribe(**params)
+    ```
+
+	- **GET /sapi/v1/onchain-yields/locked/subscriptionPreview**
+    ```python
+    client.margin_v1_get_onchain_yields_locked_subscription_preview(**params)
+    ```
+
+	- **GET /sapi/v1/soft-staking/history/rewardsRecord**
+    ```python
+    client.margin_v1_get_soft_staking_history_rewards_record(**params)
+    ```
+
+	- **GET /sapi/v1/soft-staking/list**
+    ```python
+    client.margin_v1_get_soft_staking_list(**params)
+    ```
+
+	- **GET /sapi/v1/soft-staking/set**
+    ```python
+    client.margin_v1_get_soft_staking_set(**params)
+    ```
+
+	- **GET /sapi/v1/loan/vip/accruedInterest**
+    ```python
+    client.margin_v1_get_loan_vip_accrued_interest(**params)
+    ```
+
+	- **GET /sapi/v1/loan/vip/collateral/data**
+    ```python
+    client.margin_v1_get_loan_vip_collateral_data(**params)
+    ```
+
+	- **POST /sapi/v1/loan/vip/fixed/borrow**
+    ```python
+    client.margin_v1_post_loan_vip_fixed_borrow(**params)
+    ```
+
+	- **GET /sapi/v1/loan/vip/fixed/market**
+    ```python
+    client.margin_v1_get_loan_vip_fixed_market(**params)
+    ```
+
+	- **GET /sapi/v1/loan/vip/interestRateHistory**
+    ```python
+    client.margin_v1_get_loan_vip_interest_rate_history(**params)
+    ```
+
+	- **GET /sapi/v1/loan/vip/request/data**
+    ```python
+    client.margin_v1_get_loan_vip_request_data(**params)
+    ```
+
+	- **GET /sapi/v1/addressVerify/list**
+    ```python
+    client.margin_v1_get_address_verify_list(**params)
+    ```
+
+	- **GET /sapi/v1/capital/withdraw/address/list**
+    ```python
+    client.margin_v1_get_capital_withdraw_address_list(**params)
+    ```
+
+	- **POST /sapi/v1/capital/withdraw/cancel**
+    ```python
+    client.margin_v1_post_capital_withdraw_cancel(**params)
+    ```
+
+	- **GET /sapi/v1/capital/withdraw/quota**
+    ```python
+    client.margin_v1_get_capital_withdraw_quota(**params)
+    ```
+
+	- **PUT /sapi/v1/localentity/broker/deposit/provide-info**
+    ```python
+    client.margin_v1_put_localentity_broker_deposit_provide_info(**params)
+    ```
+
+	- **POST /sapi/v1/localentity/broker/withdraw/apply**
+    ```python
+    client.margin_v1_post_localentity_broker_withdraw_apply(**params)
+    ```
+
+	- **GET /sapi/v1/localentity/questionnaire-requirements**
+    ```python
+    client.margin_v1_get_localentity_questionnaire_requirements(**params)
+    ```
+
+	- **GET /sapi/v1/spot/open-symbol-list**
+    ```python
+    client.margin_v1_get_spot_open_symbol_list(**params)
+    ```
+
+	- **GET /sapi/v2/localentity/deposit/history**
+    ```python
+    client.margin_v2_get_localentity_deposit_history(**params)
+    ```
+
+	- **PUT /sapi/v2/localentity/deposit/provide-info**
+    ```python
+    client.margin_v2_put_localentity_deposit_provide_info(**params)
     ```
 

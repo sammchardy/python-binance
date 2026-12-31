@@ -1000,18 +1000,30 @@ class AsyncClient(BaseClient):
     # User Stream Endpoints
 
     async def stream_get_listen_key(self):
+        self._warn_deprecated_endpoint(
+            "POST /api/v3/userDataStream was removed by Binance on 2026-02-20. "
+            "Use user_socket(), which subscribes through the WebSocket API."
+        )
         res = await self._post("userDataStream", False, data={})
         return res["listenKey"]
 
     stream_get_listen_key.__doc__ = Client.stream_get_listen_key.__doc__
 
     async def stream_keepalive(self, listenKey):
+        self._warn_deprecated_endpoint(
+            "PUT /api/v3/userDataStream was removed by Binance on 2026-02-20. "
+            "Use user_socket(), which subscribes through the WebSocket API."
+        )
         params = {"listenKey": listenKey}
         return await self._put("userDataStream", False, data=params)
 
     stream_keepalive.__doc__ = Client.stream_keepalive.__doc__
 
     async def stream_close(self, listenKey):
+        self._warn_deprecated_endpoint(
+            "DELETE /api/v3/userDataStream was removed by Binance on 2026-02-20. "
+            "Use user_socket(), which subscribes through the WebSocket API."
+        )
         params = {"listenKey": listenKey}
         return await self._delete("userDataStream", False, data=params)
 
@@ -1060,19 +1072,22 @@ class AsyncClient(BaseClient):
     )
 
     async def get_margin_dustlog(self, **params):
+        params["accountType"] = "MARGIN"
         return await self._request_margin_api(
-            "get", "margin/dribblet", True, data=params
+            "get", "asset/dribblet", True, data=params
         )
 
     get_margin_dustlog.__doc__ = Client.get_margin_dustlog.__doc__
 
     async def get_margin_dust_assets(self, **params):
-        return await self._request_margin_api("get", "margin/dust", True, data=params)
+        params["accountType"] = "MARGIN"
+        return await self._request_margin_api("post", "asset/dust-btc", True, data=params)
 
     get_margin_dust_assets.__doc__ = Client.get_margin_dust_assets.__doc__
 
     async def transfer_margin_dust(self, **params):
-        return await self._request_margin_api("post", "margin/dust", True, data=params)
+        params["accountType"] = "MARGIN"
+        return await self._request_margin_api("post", "asset/dust", True, data=params)
 
     transfer_margin_dust.__doc__ = Client.transfer_margin_dust.__doc__
 
@@ -1136,12 +1151,14 @@ class AsyncClient(BaseClient):
     get_margin_delist_schedule.__doc__ = Client.get_margin_delist_schedule.__doc__
 
     async def get_margin_asset(self, **params):
-        return await self._request_margin_api("get", "margin/asset", data=params)
+        res = await self._request_margin_api("get", "margin/allAssets", data=params)
+        return self._first_match(res, "assetName", params.get("asset"))
 
     get_margin_asset.__doc__ = Client.get_margin_asset.__doc__
 
     async def get_margin_symbol(self, **params):
-        return await self._request_margin_api("get", "margin/pair", data=params)
+        res = await self._request_margin_api("get", "margin/allPairs", data=params)
+        return self._first_match(res, "symbol", params.get("symbol"))
 
     get_margin_symbol.__doc__ = Client.get_margin_symbol.__doc__
 
@@ -1156,6 +1173,10 @@ class AsyncClient(BaseClient):
     get_margin_all_pairs.__doc__ = Client.get_margin_all_pairs.__doc__
 
     async def create_isolated_margin_account(self, **params):
+        self._warn_deprecated_endpoint(
+            "POST /sapi/v1/margin/isolated/create was discontinued by Binance in 2021. "
+            "The account is created by the first transfer into it."
+        )
         return await self._request_margin_api(
             "post", "margin/isolated/create", signed=True, data=params
         )
@@ -1165,9 +1186,10 @@ class AsyncClient(BaseClient):
     )
 
     async def get_isolated_margin_symbol(self, **params):
-        return await self._request_margin_api(
-            "get", "margin/isolated/pair", signed=True, data=params
+        res = await self._request_margin_api(
+            "get", "margin/isolated/allPairs", signed=True, data=params
         )
+        return self._first_match(res, "symbol", params.get("symbol"))
 
     get_isolated_margin_symbol.__doc__ = Client.get_isolated_margin_symbol.__doc__
 
@@ -1221,22 +1243,27 @@ class AsyncClient(BaseClient):
     get_margin_price_index.__doc__ = Client.get_margin_price_index.__doc__
 
     async def transfer_margin_to_spot(self, **params):
-        params["type"] = 2
+        params["type"] = "MARGIN_MAIN"
         return await self._request_margin_api(
-            "post", "margin/transfer", signed=True, data=params
+            "post", "asset/transfer", signed=True, data=params
         )
 
     transfer_margin_to_spot.__doc__ = Client.transfer_margin_to_spot.__doc__
 
     async def transfer_spot_to_margin(self, **params):
-        params["type"] = 1
+        params["type"] = "MAIN_MARGIN"
         return await self._request_margin_api(
-            "post", "margin/transfer", signed=True, data=params
+            "post", "asset/transfer", signed=True, data=params
         )
 
     transfer_spot_to_margin.__doc__ = Client.transfer_spot_to_margin.__doc__
 
     async def transfer_isolated_margin_to_spot(self, **params):
+        self._warn_deprecated_endpoint(
+            "POST /sapi/v1/margin/isolated/transfer was removed by Binance on 2024-03-31. "
+            "Use make_universal_transfer() with MARGIN_ISOLATEDMARGIN or "
+            "ISOLATEDMARGIN_MARGIN and move funds through the cross-margin account."
+        )
         params["transFrom"] = "ISOLATED_MARGIN"
         params["transTo"] = "SPOT"
         return await self._request_margin_api(
@@ -1248,6 +1275,11 @@ class AsyncClient(BaseClient):
     )
 
     async def transfer_spot_to_isolated_margin(self, **params):
+        self._warn_deprecated_endpoint(
+            "POST /sapi/v1/margin/isolated/transfer was removed by Binance on 2024-03-31. "
+            "Use make_universal_transfer() with MARGIN_ISOLATEDMARGIN or "
+            "ISOLATEDMARGIN_MARGIN and move funds through the cross-margin account."
+        )
         params["transFrom"] = "SPOT"
         params["transTo"] = "ISOLATED_MARGIN"
         return await self._request_margin_api(
@@ -1259,15 +1291,19 @@ class AsyncClient(BaseClient):
     )
 
     async def create_margin_loan(self, **params):
+        params["type"] = "BORROW"
+        params.setdefault("isIsolated", "FALSE")
         return await self._request_margin_api(
-            "post", "margin/loan", signed=True, data=params
+            "post", "margin/borrow-repay", signed=True, data=params
         )
 
     create_margin_loan.__doc__ = Client.create_margin_loan.__doc__
 
     async def repay_margin_loan(self, **params):
+        params["type"] = "REPAY"
+        params.setdefault("isIsolated", "FALSE")
         return await self._request_margin_api(
-            "post", "margin/repay", signed=True, data=params
+            "post", "margin/borrow-repay", signed=True, data=params
         )
 
     repay_margin_loan.__doc__ = Client.repay_margin_loan.__doc__
@@ -1310,15 +1346,17 @@ class AsyncClient(BaseClient):
     get_margin_transfer_history.__doc__ = Client.get_margin_transfer_history.__doc__
 
     async def get_margin_loan_details(self, **params):
+        params["type"] = "BORROW"
         return await self._request_margin_api(
-            "get", "margin/loan", signed=True, data=params
+            "get", "margin/borrow-repay", signed=True, data=params
         )
 
     get_margin_loan_details.__doc__ = Client.get_margin_loan_details.__doc__
 
     async def get_margin_repay_details(self, **params):
+        params["type"] = "REPAY"
         return await self._request_margin_api(
-            "get", "margin/repay", signed=True, data=params
+            "get", "margin/borrow-repay", signed=True, data=params
         )
 
     get_margin_repay_details.__doc__ = Client.get_margin_repay_details.__doc__
@@ -1420,7 +1458,7 @@ class AsyncClient(BaseClient):
 
     async def margin_stream_get_listen_key(self):
         warnings.warn(
-            "POST /sapi/v1/userDataStream is deprecated and will be removed on 2026-02-20. "
+            "POST /sapi/v1/userDataStream was removed by Binance on 2026-02-20. "
             "Use the WebSocket API subscription method instead (create listenToken via POST /sapi/v1/userListenToken, "
             "then subscribe with userDataStream.subscribe.listenToken). "
             "The margin_socket() method now uses WebSocket API by default.",
@@ -1436,7 +1474,7 @@ class AsyncClient(BaseClient):
 
     async def margin_stream_keepalive(self, listenKey):
         warnings.warn(
-            "PUT /sapi/v1/userDataStream is deprecated and will be removed on 2026-02-20. "
+            "PUT /sapi/v1/userDataStream was removed by Binance on 2026-02-20. "
             "Use the WebSocket API subscription method instead (create listenToken via POST /sapi/v1/userListenToken, "
             "then subscribe with userDataStream.subscribe.listenToken). "
             "The margin_socket() method now uses WebSocket API by default.",
@@ -1452,7 +1490,7 @@ class AsyncClient(BaseClient):
 
     async def margin_stream_close(self, listenKey):
         warnings.warn(
-            "DELETE /sapi/v1/userDataStream is deprecated and will be removed on 2026-02-20. "
+            "DELETE /sapi/v1/userDataStream was removed by Binance on 2026-02-20. "
             "Use the WebSocket API subscription method instead (create listenToken via POST /sapi/v1/userListenToken, "
             "then subscribe with userDataStream.subscribe.listenToken). "
             "The margin_socket() method now uses WebSocket API by default.",
@@ -1503,7 +1541,7 @@ class AsyncClient(BaseClient):
 
     async def isolated_margin_stream_get_listen_key(self, symbol):
         warnings.warn(
-            "POST /sapi/v1/userDataStream/isolated is deprecated and will be removed on 2026-02-20. "
+            "POST /sapi/v1/userDataStream/isolated was removed by Binance on 2026-02-20. "
             "Use the WebSocket API subscription method instead (create listenToken via POST /sapi/v1/userListenToken "
             "with isIsolated=true, then subscribe with userDataStream.subscribe.listenToken). "
             "The isolated_margin_socket() method now uses WebSocket API by default.",
@@ -1520,7 +1558,7 @@ class AsyncClient(BaseClient):
 
     async def isolated_margin_stream_keepalive(self, symbol, listenKey):
         warnings.warn(
-            "PUT /sapi/v1/userDataStream/isolated is deprecated and will be removed on 2026-02-20. "
+            "PUT /sapi/v1/userDataStream/isolated was removed by Binance on 2026-02-20. "
             "Use the WebSocket API subscription method instead (create listenToken via POST /sapi/v1/userListenToken "
             "with isIsolated=true, then subscribe with userDataStream.subscribe.listenToken). "
             "The isolated_margin_socket() method now uses WebSocket API by default.",
@@ -1536,7 +1574,7 @@ class AsyncClient(BaseClient):
 
     async def isolated_margin_stream_close(self, symbol, listenKey):
         warnings.warn(
-            "DELETE /sapi/v1/userDataStream/isolated is deprecated and will be removed on 2026-02-20. "
+            "DELETE /sapi/v1/userDataStream/isolated was removed by Binance on 2026-02-20. "
             "Use the WebSocket API subscription method instead (create listenToken via POST /sapi/v1/userListenToken "
             "with isIsolated=true, then subscribe with userDataStream.subscribe.listenToken). "
             "The isolated_margin_socket() method now uses WebSocket API by default.",
@@ -2876,8 +2914,16 @@ class AsyncClient(BaseClient):
     futures_insurance_fund_balance_snapshot.__doc__ = Client.futures_insurance_fund_balance_snapshot.__doc__
 
     async def get_isolated_margin_tranfer_history(self, **params):
+        if "symbol" in params:
+            params["isolatedSymbol"] = params.pop("symbol")
+        trans_from = params.pop("transFrom", None)
+        trans_to = params.pop("transTo", None)
+        if trans_from == "SPOT" or trans_to == "ISOLATED_MARGIN":
+            params["type"] = "ROLL_IN"
+        elif trans_from == "ISOLATED_MARGIN" or trans_to == "SPOT":
+            params["type"] = "ROLL_OUT"
         return await self._request_margin_api(
-            "get", "margin/isolated/transfer", signed=True, data=params
+            "get", "margin/transfer", signed=True, data=params
         )
 
     get_isolated_margin_tranfer_history.__doc__ = Client.get_isolated_margin_tranfer_history.__doc__
@@ -3122,14 +3168,14 @@ class AsyncClient(BaseClient):
 
     async def disable_fast_withdraw_switch(self, **params):
         return await self._request_margin_api(
-            "post", "disableFastWithdrawSwitch", True, data=params
+            "post", "account/disableFastWithdrawSwitch", True, data=params
         )
 
     disable_fast_withdraw_switch.__doc__ = Client.disable_fast_withdraw_switch.__doc__
 
     async def enable_fast_withdraw_switch(self, **params):
         return await self._request_margin_api(
-            "post", "enableFastWithdrawSwitch", True, data=params
+            "post", "account/enableFastWithdrawSwitch", True, data=params
         )
 
     """
@@ -3207,6 +3253,10 @@ class AsyncClient(BaseClient):
     options_account_info.__doc__ = Client.options_account_info.__doc__
 
     async def options_funds_transfer(self, **params):
+        self._warn_deprecated_endpoint(
+            "POST /eapi/v1/transfer was disabled by Binance in 2023. "
+            "Use make_universal_transfer() with an OPTION transfer type instead."
+        )
         return await self._request_options_api(
             "post", "transfer", signed=True, data=params
         )
@@ -3691,6 +3741,10 @@ class AsyncClient(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "POST /papi/v1/um/conditional/order was deprecated by Binance on 2026-04-28. "
+            "Use papi_v1_post_um_algo_order() instead."
+        )
         if "newClientOrderId" not in params:
             params["newClientOrderId"] = self.CONTRACT_ORDER_PREFIX + self.uuid22()
         return await self._request_papi_api(
@@ -3719,6 +3773,10 @@ class AsyncClient(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "POST /papi/v1/cm/conditional/order was deprecated by Binance on 2026-12-16. "
+            "Use papi_v1_post_cm_algo_order() instead."
+        )
         if "newClientOrderId" not in params:
             params["newClientOrderId"] = self.CONTRACT_ORDER_PREFIX + self.uuid22()
         return await self._request_papi_api(
@@ -3807,6 +3865,10 @@ class AsyncClient(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "DELETE /papi/v1/um/conditional/order was deprecated by Binance on 2026-04-28. "
+            "Use papi_v1_delete_um_algo_order() instead."
+        )
         return await self._request_papi_api(
             "delete", "um/conditional/order", signed=True, data=params
         )
@@ -3819,6 +3881,10 @@ class AsyncClient(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "DELETE /papi/v1/um/conditional/allOpenOrders was deprecated by Binance on 2026-04-28. "
+            "Use papi_v1_delete_um_algo_all_open_orders() instead."
+        )
         return await self._request_papi_api(
             "delete", "um/conditional/allOpenOrders", signed=True, data=params
         )
@@ -3855,6 +3921,10 @@ class AsyncClient(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "DELETE /papi/v1/cm/conditional/order was deprecated by Binance on 2026-12-16. "
+            "Use papi_v1_delete_cm_algo_order() instead."
+        )
         return await self._request_papi_api(
             "delete", "cm/conditional/order", signed=True, data=params
         )
@@ -3867,6 +3937,10 @@ class AsyncClient(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "DELETE /papi/v1/cm/conditional/allOpenOrders was deprecated by Binance on 2026-12-16. "
+            "Use papi_v1_delete_cm_algo_all_open_orders() instead."
+        )
         return await self._request_papi_api(
             "delete", "cm/conditional/allOpenOrders", signed=True, data=params
         )
@@ -3981,6 +4055,10 @@ class AsyncClient(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "GET /papi/v1/um/conditional/allOrders was deprecated by Binance on 2026-04-28. "
+            "Use papi_v1_get_um_algo_all_algo_orders() instead."
+        )
         return await self._request_papi_api(
             "get", "um/conditional/allOrders", signed=True, data=params
         )
@@ -3993,6 +4071,10 @@ class AsyncClient(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "GET /papi/v1/um/conditional/openOrders was deprecated by Binance on 2026-04-28. "
+            "Use papi_v1_get_um_algo_open_algo_orders() instead."
+        )
         return await self._request_papi_api(
             "get", "um/conditional/openOrders", signed=True, data=params
         )
@@ -4005,6 +4087,10 @@ class AsyncClient(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "GET /papi/v1/um/conditional/openOrder was deprecated by Binance on 2026-04-28. "
+            "Use papi_v1_get_um_algo_algo_order() instead."
+        )
         return await self._request_papi_api(
             "get", "um/conditional/openOrder", signed=True, data=params
         )
@@ -4017,6 +4103,10 @@ class AsyncClient(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "GET /papi/v1/um/conditional/orderHistory was deprecated by Binance on 2026-04-28. "
+            "Use papi_v1_get_um_algo_algo_order() instead."
+        )
         return await self._request_papi_api(
             "get", "um/conditional/orderHistory", signed=True, data=params
         )
@@ -4075,6 +4165,10 @@ class AsyncClient(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "GET /papi/v1/cm/conditional/allOrders was deprecated by Binance on 2026-12-16. "
+            "Use papi_v1_get_cm_algo_all_algo_orders() instead."
+        )
         return await self._request_papi_api(
             "get", "cm/conditional/allOrders", signed=True, data=params
         )
@@ -4087,6 +4181,10 @@ class AsyncClient(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "GET /papi/v1/cm/conditional/openOrders was deprecated by Binance on 2026-12-16. "
+            "Use papi_v1_get_cm_algo_open_algo_orders() instead."
+        )
         return await self._request_papi_api(
             "get", "cm/conditional/openOrders", signed=True, data=params
         )
@@ -4099,6 +4197,10 @@ class AsyncClient(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "GET /papi/v1/cm/conditional/openOrder was deprecated by Binance on 2026-12-16. "
+            "Use papi_v1_get_cm_algo_algo_order() instead."
+        )
         return await self._request_papi_api(
             "get", "cm/conditional/openOrder", signed=True, data=params
         )
@@ -4111,6 +4213,10 @@ class AsyncClient(BaseClient):
         :returns: API response
 
         """
+        self._warn_deprecated_endpoint(
+            "GET /papi/v1/cm/conditional/orderHistory was deprecated by Binance on 2026-12-16. "
+            "Use papi_v1_get_cm_algo_algo_order() instead."
+        )
         return await self._request_papi_api(
             "get", "cm/conditional/orderHistory", signed=True, data=params
         )
@@ -5258,6 +5364,10 @@ class AsyncClient(BaseClient):
     margin_v1_get_margin_available_inventory.__doc__ = Client.margin_v1_get_margin_available_inventory.__doc__
             
     async def margin_v1_post_account_api_restrictions_ip_restriction_ip_list(self, **params):
+        self._warn_deprecated_endpoint(
+            "POST /sapi/v1/account/apiRestrictions/ipRestriction/ipList was discontinued by "
+            "Binance in 2021 and has no replacement."
+        )
         return await self._request_margin_api("post", "account/apiRestrictions/ipRestriction/ipList", signed=True, data=params, version=1)
         
     margin_v1_post_account_api_restrictions_ip_restriction_ip_list.__doc__ = Client.margin_v1_post_account_api_restrictions_ip_restriction_ip_list.__doc__
@@ -5273,6 +5383,10 @@ class AsyncClient(BaseClient):
     margin_v1_get_loan_income.__doc__ = Client.margin_v1_get_loan_income.__doc__
             
     async def futures_coin_v1_get_pm_account_info(self, **params):
+        self._warn_deprecated_endpoint(
+            "GET /dapi/v1/pmAccountInfo is no longer in use. "
+            "Use futures_v1_get_pm_account_info() instead."
+        )
         return await self._request_futures_coin_api("get", "pmAccountInfo", signed=True, data=params, version=1)
         
     futures_coin_v1_get_pm_account_info.__doc__ = Client.futures_coin_v1_get_pm_account_info.__doc__
@@ -5411,7 +5525,7 @@ class AsyncClient(BaseClient):
     margin_v1_post_sub_account_eoptions_enable.__doc__ = Client.margin_v1_post_sub_account_eoptions_enable.__doc__
             
     async def papi_v1_post_ping(self, **params):
-        return await self._request_papi_api("post", "ping", signed=True, data=params, version=1)
+        return await self._request_papi_api("get", "ping", signed=False, data=params, version=1)
         
     papi_v1_post_ping.__doc__ = Client.papi_v1_post_ping.__doc__
             
@@ -5467,6 +5581,10 @@ class AsyncClient(BaseClient):
     futures_coin_v1_get_funding_info.__doc__ = Client.futures_coin_v1_get_funding_info.__doc__
             
     async def margin_v1_get_margin_leverage_bracket(self, **params):
+        self._warn_deprecated_endpoint(
+            "GET /sapi/v1/margin/leverageBracket is no longer supported by Binance "
+            "(Cross Margin Pro mode was discontinued on 2026-04-13)."
+        )
         return await self._request_margin_api("get", "margin/leverageBracket", signed=True, data=params, version=1)
         
     margin_v1_get_margin_leverage_bracket.__doc__ = Client.margin_v1_get_margin_leverage_bracket.__doc__
@@ -5631,7 +5749,7 @@ class AsyncClient(BaseClient):
     margin_v1_post_capital_deposit_credit_apply.__doc__ = Client.margin_v1_post_capital_deposit_credit_apply.__doc__
             
     async def futures_v1_put_batch_order(self, **params):
-        return await self._request_futures_api("put", "batchOrder", signed=True, data=params, version=1)
+        return await self._request_futures_api("put", "batchOrders", signed=True, data=params, version=1)
         
     futures_v1_put_batch_order.__doc__ = Client.futures_v1_put_batch_order.__doc__
             
@@ -5644,7 +5762,7 @@ class AsyncClient(BaseClient):
     margin_v1_get_mining_statistics_user_list.__doc__ = Client.margin_v1_get_mining_statistics_user_list.__doc__
             
     async def futures_v1_post_batch_order(self, **params):
-        return await self._request_futures_api("post", "batchOrder", signed=True, data=params, version=1)
+        return await self._request_futures_api("post", "batchOrders", signed=True, data=params, version=1)
         
     futures_v1_post_batch_order.__doc__ = Client.futures_v1_post_batch_order.__doc__
             
@@ -5919,6 +6037,10 @@ class AsyncClient(BaseClient):
     margin_v1_put_localentity_deposit_provide_info.__doc__ = Client.margin_v1_put_localentity_deposit_provide_info.__doc__
             
     async def margin_v1_post_portfolio_mint(self, **params):
+        self._warn_deprecated_endpoint(
+            "POST /sapi/v1/portfolio/mint was retired by Binance after the BFUSD migration. "
+            "Use margin_v1_post_bfusd_subscribe() instead."
+        )
         return await self._request_margin_api("post", "portfolio/mint", signed=True, data=params, version=1)
         
     margin_v1_post_portfolio_mint.__doc__ = Client.margin_v1_post_portfolio_mint.__doc__
@@ -5972,6 +6094,10 @@ class AsyncClient(BaseClient):
         return await self._request_api("get", "order", signed=True, data=params, version="v3")
         
     async def margin_v1_get_capital_contract_convertible_coins(self, **params):
+        self._warn_deprecated_endpoint(
+            "GET /sapi/v1/capital/contract/convertible-coins was taken offline by "
+            "Binance after the BUSD conversion ended."
+        )
         return await self._request_margin_api("get", "capital/contract/convertible-coins", signed=True, data=params, version=1)
         
     margin_v1_get_capital_contract_convertible_coins.__doc__ = Client.margin_v1_get_capital_contract_convertible_coins.__doc__
@@ -6050,6 +6176,10 @@ class AsyncClient(BaseClient):
         return await self._request_api("get", "rateLimit/order", signed=True, data=params, version="v3")
         
     async def margin_v1_get_account_api_restrictions_ip_restriction(self, **params):
+        self._warn_deprecated_endpoint(
+            "GET /sapi/v1/account/apiRestrictions/ipRestriction was discontinued by "
+            "Binance in 2021 and has no replacement."
+        )
         return await self._request_margin_api("get", "account/apiRestrictions/ipRestriction", signed=True, data=params, version=1)
         
     margin_v1_get_account_api_restrictions_ip_restriction.__doc__ = Client.margin_v1_get_account_api_restrictions_ip_restriction.__doc__
@@ -6119,11 +6249,19 @@ class AsyncClient(BaseClient):
         return await self._request_api("post", "order", signed=True, data=params, version="v3")
         
     async def margin_v1_delete_account_api_restrictions_ip_restriction_ip_list(self, **params):
+        self._warn_deprecated_endpoint(
+            "DELETE /sapi/v1/account/apiRestrictions/ipRestriction/ipList was discontinued by "
+            "Binance in 2021 and has no replacement."
+        )
         return await self._request_margin_api("delete", "account/apiRestrictions/ipRestriction/ipList", signed=True, data=params, version=1)
         
     margin_v1_delete_account_api_restrictions_ip_restriction_ip_list.__doc__ = Client.margin_v1_delete_account_api_restrictions_ip_restriction_ip_list.__doc__
             
     async def margin_v1_post_capital_contract_convertible_coins(self, **params):
+        self._warn_deprecated_endpoint(
+            "POST /sapi/v1/capital/contract/convertible-coins was taken offline by "
+            "Binance after the BUSD conversion ended."
+        )
         return await self._request_margin_api("post", "capital/contract/convertible-coins", signed=True, data=params, version=1)
         
     margin_v1_post_capital_contract_convertible_coins.__doc__ = Client.margin_v1_post_capital_contract_convertible_coins.__doc__
@@ -6222,6 +6360,10 @@ class AsyncClient(BaseClient):
     margin_v1_get_spot_delist_schedule.__doc__ = Client.margin_v1_get_spot_delist_schedule.__doc__
             
     async def margin_v1_post_account_api_restrictions_ip_restriction(self, **params):
+        self._warn_deprecated_endpoint(
+            "POST /sapi/v1/account/apiRestrictions/ipRestriction was discontinued by "
+            "Binance in 2021 and has no replacement."
+        )
         return await self._request_margin_api("post", "account/apiRestrictions/ipRestriction", signed=True, data=params, version=1)
         
     margin_v1_post_account_api_restrictions_ip_restriction.__doc__ = Client.margin_v1_post_account_api_restrictions_ip_restriction.__doc__
@@ -6315,6 +6457,10 @@ class AsyncClient(BaseClient):
     margin_v1_get_managed_subaccount_account_snapshot.__doc__ = Client.margin_v1_get_managed_subaccount_account_snapshot.__doc__
             
     async def margin_v1_post_asset_convert_transfer(self, **params):
+        self._warn_deprecated_endpoint(
+            "POST /sapi/v1/asset/convert-transfer was taken offline by Binance "
+            "after the BUSD conversion ended."
+        )
         return await self._request_margin_api("post", "asset/convert-transfer", signed=True, data=params, version=1)
         
     margin_v1_post_asset_convert_transfer.__doc__ = Client.margin_v1_post_asset_convert_transfer.__doc__
@@ -6360,6 +6506,10 @@ class AsyncClient(BaseClient):
     margin_v1_get_algo_spot_sub_orders.__doc__ = Client.margin_v1_get_algo_spot_sub_orders.__doc__
             
     async def margin_v1_post_portfolio_redeem(self, **params):
+        self._warn_deprecated_endpoint(
+            "POST /sapi/v1/portfolio/redeem was retired by Binance after the BFUSD migration. "
+            "Use margin_v1_post_bfusd_redeem() instead."
+        )
         return await self._request_margin_api("post", "portfolio/redeem", signed=True, data=params, version=1)
         
     margin_v1_post_portfolio_redeem.__doc__ = Client.margin_v1_post_portfolio_redeem.__doc__
@@ -6453,7 +6603,7 @@ class AsyncClient(BaseClient):
     margin_v1_get_convert_exchange_info.__doc__ = Client.margin_v1_get_convert_exchange_info.__doc__
             
     async def futures_v1_delete_batch_order(self, **params):
-        return await self._request_futures_api("delete", "batchOrder", signed=True, data=params, version=1)
+        return await self._request_futures_api("delete", "batchOrders", signed=True, data=params, version=1)
         
     futures_v1_delete_batch_order.__doc__ = Client.futures_v1_delete_batch_order.__doc__
             
@@ -6654,21 +6804,21 @@ class AsyncClient(BaseClient):
 
     async def margin_v2_post_margin_listen_key(self, **params):
         return await self._request_margin_api(
-            "post", "margin/listen-key", signed=True, data=params, version=2
+            "post", "margin/listen-key", signed=False, data=params, version=2
         )
 
     margin_v2_post_margin_listen_key.__doc__ = Client.margin_v2_post_margin_listen_key.__doc__
 
     async def margin_v2_put_margin_listen_key(self, **params):
         return await self._request_margin_api(
-            "put", "margin/listen-key", signed=True, data=params, version=2
+            "put", "margin/listen-key", signed=False, data=params, version=2
         )
 
     margin_v2_put_margin_listen_key.__doc__ = Client.margin_v2_put_margin_listen_key.__doc__
 
     async def margin_v2_delete_margin_listen_key(self, **params):
         return await self._request_margin_api(
-            "delete", "margin/listen-key", signed=True, data=params, version=2
+            "delete", "margin/listen-key", signed=False, data=params, version=2
         )
 
     margin_v2_delete_margin_listen_key.__doc__ = Client.margin_v2_delete_margin_listen_key.__doc__
@@ -6889,3 +7039,714 @@ class AsyncClient(BaseClient):
         )
 
     v3_put_order_amend_keep_priority.__doc__ = Client.v3_put_order_amend_keep_priority.__doc__
+
+    async def margin_v1_get_algo_futures_historical_orders(self, **params):
+        return await self._request_margin_api(
+            "get", "algo/futures/historicalOrders", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_algo_futures_historical_orders.__doc__ = Client.margin_v1_get_algo_futures_historical_orders.__doc__
+
+    async def margin_v1_get_algo_futures_open_orders(self, **params):
+        return await self._request_margin_api(
+            "get", "algo/futures/openOrders", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_algo_futures_open_orders.__doc__ = Client.margin_v1_get_algo_futures_open_orders.__doc__
+
+    async def margin_v1_get_algo_futures_sub_orders(self, **params):
+        return await self._request_margin_api(
+            "get", "algo/futures/subOrders", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_algo_futures_sub_orders.__doc__ = Client.margin_v1_get_algo_futures_sub_orders.__doc__
+
+    async def margin_v2_get_loan_flexible_liquidation_history(self, **params):
+        return await self._request_margin_api(
+            "get", "loan/flexible/liquidation/history", signed=True, data=params, version=2
+        )
+
+    margin_v2_get_loan_flexible_liquidation_history.__doc__ = Client.margin_v2_get_loan_flexible_liquidation_history.__doc__
+
+    async def margin_v2_get_loan_interest_rate_history(self, **params):
+        return await self._request_margin_api(
+            "get", "loan/interestRateHistory", signed=True, data=params, version=2
+        )
+
+    margin_v2_get_loan_interest_rate_history.__doc__ = Client.margin_v2_get_loan_interest_rate_history.__doc__
+
+    async def options_v1_delete_listen_key(self, **params):
+        return await self._request_options_api(
+            "delete", "listenKey", signed=False, data=params
+        )
+
+    options_v1_delete_listen_key.__doc__ = Client.options_v1_delete_listen_key.__doc__
+
+    async def options_v1_put_listen_key(self, **params):
+        return await self._request_options_api(
+            "put", "listenKey", signed=False, data=params
+        )
+
+    options_v1_put_listen_key.__doc__ = Client.options_v1_put_listen_key.__doc__
+
+    async def options_v1_post_listen_key(self, **params):
+        return await self._request_options_api(
+            "post", "listenKey", signed=False, data=params
+        )
+
+    options_v1_post_listen_key.__doc__ = Client.options_v1_post_listen_key.__doc__
+
+    async def papi_v1_get_cm_algo_algo_order(self, **params):
+        return await self._request_papi_api(
+            "get", "cm/algo/algoOrder", signed=True, data=params, version=1
+        )
+
+    papi_v1_get_cm_algo_algo_order.__doc__ = Client.papi_v1_get_cm_algo_algo_order.__doc__
+
+    async def papi_v1_get_cm_algo_all_algo_orders(self, **params):
+        return await self._request_papi_api(
+            "get", "cm/algo/allAlgoOrders", signed=True, data=params, version=1
+        )
+
+    papi_v1_get_cm_algo_all_algo_orders.__doc__ = Client.papi_v1_get_cm_algo_all_algo_orders.__doc__
+
+    async def papi_v1_delete_cm_algo_all_open_orders(self, **params):
+        return await self._request_papi_api(
+            "delete", "cm/algo/allOpenOrders", signed=True, data=params, version=1
+        )
+
+    papi_v1_delete_cm_algo_all_open_orders.__doc__ = Client.papi_v1_delete_cm_algo_all_open_orders.__doc__
+
+    async def papi_v1_get_cm_algo_open_algo_orders(self, **params):
+        return await self._request_papi_api(
+            "get", "cm/algo/openAlgoOrders", signed=True, data=params, version=1
+        )
+
+    papi_v1_get_cm_algo_open_algo_orders.__doc__ = Client.papi_v1_get_cm_algo_open_algo_orders.__doc__
+
+    async def papi_v1_delete_cm_algo_order(self, **params):
+        return await self._request_papi_api(
+            "delete", "cm/algo/order", signed=True, data=params, version=1
+        )
+
+    papi_v1_delete_cm_algo_order.__doc__ = Client.papi_v1_delete_cm_algo_order.__doc__
+
+    async def papi_v1_post_cm_algo_order(self, **params):
+        if "clientAlgoId" not in params:
+            params["clientAlgoId"] = self.CONTRACT_ORDER_PREFIX + self.uuid22()
+        if "algoType" not in params:
+            params["algoType"] = "CONDITIONAL"
+        return await self._request_papi_api(
+            "post", "cm/algo/order", signed=True, data=params, version=1
+        )
+
+    papi_v1_post_cm_algo_order.__doc__ = Client.papi_v1_post_cm_algo_order.__doc__
+
+    async def margin_v1_get_portfolio_account(self, **params):
+        return await self._request_margin_api(
+            "get", "portfolio/account", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_portfolio_account.__doc__ = Client.margin_v1_get_portfolio_account.__doc__
+
+    async def margin_v1_get_portfolio_asset_index_price(self, **params):
+        return await self._request_margin_api(
+            "get", "portfolio/asset-index-price", signed=False, data=params, version=1
+        )
+
+    margin_v1_get_portfolio_asset_index_price.__doc__ = Client.margin_v1_get_portfolio_asset_index_price.__doc__
+
+    async def margin_v1_post_portfolio_auto_collection(self, **params):
+        return await self._request_margin_api(
+            "post", "portfolio/auto-collection", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_portfolio_auto_collection.__doc__ = Client.margin_v1_post_portfolio_auto_collection.__doc__
+
+    async def margin_v1_post_portfolio_bnb_transfer(self, **params):
+        return await self._request_margin_api(
+            "post", "portfolio/bnb-transfer", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_portfolio_bnb_transfer.__doc__ = Client.margin_v1_post_portfolio_bnb_transfer.__doc__
+
+    async def margin_v1_get_portfolio_earn_asset_balance(self, **params):
+        return await self._request_margin_api(
+            "get", "portfolio/earn-asset-balance", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_portfolio_earn_asset_balance.__doc__ = Client.margin_v1_get_portfolio_earn_asset_balance.__doc__
+
+    async def margin_v1_post_portfolio_earn_asset_transfer(self, **params):
+        return await self._request_margin_api(
+            "post", "portfolio/earn-asset-transfer", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_portfolio_earn_asset_transfer.__doc__ = Client.margin_v1_post_portfolio_earn_asset_transfer.__doc__
+
+    async def margin_v1_get_portfolio_interest_history(self, **params):
+        return await self._request_margin_api(
+            "get", "portfolio/interest-history", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_portfolio_interest_history.__doc__ = Client.margin_v1_get_portfolio_interest_history.__doc__
+
+    async def margin_v1_get_portfolio_margin_asset_leverage(self, **params):
+        return await self._request_margin_api(
+            "get", "portfolio/margin-asset-leverage", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_portfolio_margin_asset_leverage.__doc__ = Client.margin_v1_get_portfolio_margin_asset_leverage.__doc__
+
+    async def margin_v1_get_portfolio_pm_loan(self, **params):
+        return await self._request_margin_api(
+            "get", "portfolio/pmLoan", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_portfolio_pm_loan.__doc__ = Client.margin_v1_get_portfolio_pm_loan.__doc__
+
+    async def margin_v1_get_portfolio_pmloan_history(self, **params):
+        return await self._request_margin_api(
+            "get", "portfolio/pmloan-history", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_portfolio_pmloan_history.__doc__ = Client.margin_v1_get_portfolio_pmloan_history.__doc__
+
+    async def margin_v1_post_portfolio_repay(self, **params):
+        return await self._request_margin_api(
+            "post", "portfolio/repay", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_portfolio_repay.__doc__ = Client.margin_v1_post_portfolio_repay.__doc__
+
+    async def margin_v1_post_portfolio_repay_futures_negative_balance(self, **params):
+        return await self._request_margin_api(
+            "post", "portfolio/repay-futures-negative-balance", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_portfolio_repay_futures_negative_balance.__doc__ = Client.margin_v1_post_portfolio_repay_futures_negative_balance.__doc__
+
+    async def margin_v1_get_portfolio_repay_futures_switch(self, **params):
+        return await self._request_margin_api(
+            "get", "portfolio/repay-futures-switch", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_portfolio_repay_futures_switch.__doc__ = Client.margin_v1_get_portfolio_repay_futures_switch.__doc__
+
+    async def margin_v2_get_portfolio_retail_collateral_rate(self, **params):
+        return await self._request_margin_api(
+            "get", "portfolio/retail/collateralRate", signed=False, data=params, version=2
+        )
+
+    margin_v2_get_portfolio_retail_collateral_rate.__doc__ = Client.margin_v2_get_portfolio_retail_collateral_rate.__doc__
+
+    async def margin_v1_get_fiat_get_order_detail(self, **params):
+        return await self._request_margin_api(
+            "get", "fiat/get-order-detail", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_fiat_get_order_detail.__doc__ = Client.margin_v1_get_fiat_get_order_detail.__doc__
+
+    async def margin_v1_get_margin_api_key_list(self, **params):
+        return await self._request_margin_api(
+            "get", "margin/api-key-list", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_margin_api_key_list.__doc__ = Client.margin_v1_get_margin_api_key_list.__doc__
+
+    async def margin_v1_post_margin_api_key(self, **params):
+        return await self._request_margin_api(
+            "post", "margin/apiKey", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_margin_api_key.__doc__ = Client.margin_v1_post_margin_api_key.__doc__
+
+    async def margin_v1_delete_margin_api_key(self, **params):
+        return await self._request_margin_api(
+            "delete", "margin/apiKey", signed=True, data=params, version=1
+        )
+
+    margin_v1_delete_margin_api_key.__doc__ = Client.margin_v1_delete_margin_api_key.__doc__
+
+    async def margin_v1_get_margin_api_key(self, **params):
+        return await self._request_margin_api(
+            "get", "margin/apiKey", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_margin_api_key.__doc__ = Client.margin_v1_get_margin_api_key.__doc__
+
+    async def margin_v1_put_margin_api_key_ip(self, **params):
+        return await self._request_margin_api(
+            "put", "margin/apiKey/ip", signed=True, data=params, version=1
+        )
+
+    margin_v1_put_margin_api_key_ip.__doc__ = Client.margin_v1_put_margin_api_key_ip.__doc__
+
+    async def margin_v1_get_margin_limit_price_pairs(self, **params):
+        return await self._request_margin_api(
+            "get", "margin/limit-price-pairs", signed=False, data=params, version=1
+        )
+
+    margin_v1_get_margin_limit_price_pairs.__doc__ = Client.margin_v1_get_margin_limit_price_pairs.__doc__
+
+    async def margin_v1_get_margin_list_schedule(self, **params):
+        return await self._request_margin_api(
+            "get", "margin/list-schedule", signed=False, data=params, version=1
+        )
+
+    margin_v1_get_margin_list_schedule.__doc__ = Client.margin_v1_get_margin_list_schedule.__doc__
+
+    async def margin_v1_get_margin_my_prevented_matches(self, **params):
+        return await self._request_margin_api(
+            "get", "margin/myPreventedMatches", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_margin_my_prevented_matches.__doc__ = Client.margin_v1_get_margin_my_prevented_matches.__doc__
+
+    async def margin_v1_get_margin_restricted_asset(self, **params):
+        return await self._request_margin_api(
+            "get", "margin/restricted-asset", signed=False, data=params, version=1
+        )
+
+    margin_v1_get_margin_restricted_asset.__doc__ = Client.margin_v1_get_margin_restricted_asset.__doc__
+
+    async def margin_v1_get_margin_risk_based_liquidation_ratio(self, **params):
+        return await self._request_margin_api(
+            "get", "margin/risk-based-liquidation-ratio", signed=False, data=params, version=1
+        )
+
+    margin_v1_get_margin_risk_based_liquidation_ratio.__doc__ = Client.margin_v1_get_margin_risk_based_liquidation_ratio.__doc__
+
+    async def margin_v2_get_margin_capital_flow(self, **params):
+        return await self._request_margin_api(
+            "get", "margin/capital-flow", signed=True, data=params, version=2
+        )
+
+    margin_v2_get_margin_capital_flow.__doc__ = Client.margin_v2_get_margin_capital_flow.__doc__
+
+    async def margin_v1_get_rebate_tax_query(self, **params):
+        return await self._request_margin_api(
+            "get", "rebate/taxQuery", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_rebate_tax_query.__doc__ = Client.margin_v1_get_rebate_tax_query.__doc__
+
+    async def margin_v1_get_bfusd_account(self, **params):
+        return await self._request_margin_api(
+            "get", "bfusd/account", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_bfusd_account.__doc__ = Client.margin_v1_get_bfusd_account.__doc__
+
+    async def margin_v1_get_bfusd_history_rate_history(self, **params):
+        return await self._request_margin_api(
+            "get", "bfusd/history/rateHistory", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_bfusd_history_rate_history.__doc__ = Client.margin_v1_get_bfusd_history_rate_history.__doc__
+
+    async def margin_v1_get_bfusd_history_redemption_history(self, **params):
+        return await self._request_margin_api(
+            "get", "bfusd/history/redemptionHistory", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_bfusd_history_redemption_history.__doc__ = Client.margin_v1_get_bfusd_history_redemption_history.__doc__
+
+    async def margin_v1_get_bfusd_history_rewards_history(self, **params):
+        return await self._request_margin_api(
+            "get", "bfusd/history/rewardsHistory", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_bfusd_history_rewards_history.__doc__ = Client.margin_v1_get_bfusd_history_rewards_history.__doc__
+
+    async def margin_v1_get_bfusd_history_subscription_history(self, **params):
+        return await self._request_margin_api(
+            "get", "bfusd/history/subscriptionHistory", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_bfusd_history_subscription_history.__doc__ = Client.margin_v1_get_bfusd_history_subscription_history.__doc__
+
+    async def margin_v1_post_bfusd_redeem(self, **params):
+        return await self._request_margin_api(
+            "post", "bfusd/redeem", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_bfusd_redeem.__doc__ = Client.margin_v1_post_bfusd_redeem.__doc__
+
+    async def margin_v1_post_bfusd_subscribe(self, **params):
+        return await self._request_margin_api(
+            "post", "bfusd/subscribe", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_bfusd_subscribe.__doc__ = Client.margin_v1_post_bfusd_subscribe.__doc__
+
+    async def margin_v1_get_rwusd_account(self, **params):
+        return await self._request_margin_api(
+            "get", "rwusd/account", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_rwusd_account.__doc__ = Client.margin_v1_get_rwusd_account.__doc__
+
+    async def margin_v1_get_rwusd_history_rate_history(self, **params):
+        return await self._request_margin_api(
+            "get", "rwusd/history/rateHistory", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_rwusd_history_rate_history.__doc__ = Client.margin_v1_get_rwusd_history_rate_history.__doc__
+
+    async def margin_v1_get_rwusd_history_redemption_history(self, **params):
+        return await self._request_margin_api(
+            "get", "rwusd/history/redemptionHistory", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_rwusd_history_redemption_history.__doc__ = Client.margin_v1_get_rwusd_history_redemption_history.__doc__
+
+    async def margin_v1_get_rwusd_history_rewards_history(self, **params):
+        return await self._request_margin_api(
+            "get", "rwusd/history/rewardsHistory", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_rwusd_history_rewards_history.__doc__ = Client.margin_v1_get_rwusd_history_rewards_history.__doc__
+
+    async def margin_v1_get_rwusd_history_subscription_history(self, **params):
+        return await self._request_margin_api(
+            "get", "rwusd/history/subscriptionHistory", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_rwusd_history_subscription_history.__doc__ = Client.margin_v1_get_rwusd_history_subscription_history.__doc__
+
+    async def margin_v1_get_rwusd_quota(self, **params):
+        return await self._request_margin_api(
+            "get", "rwusd/quota", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_rwusd_quota.__doc__ = Client.margin_v1_get_rwusd_quota.__doc__
+
+    async def margin_v1_post_rwusd_redeem(self, **params):
+        return await self._request_margin_api(
+            "post", "rwusd/redeem", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_rwusd_redeem.__doc__ = Client.margin_v1_post_rwusd_redeem.__doc__
+
+    async def margin_v1_post_rwusd_subscribe(self, **params):
+        return await self._request_margin_api(
+            "post", "rwusd/subscribe", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_rwusd_subscribe.__doc__ = Client.margin_v1_post_rwusd_subscribe.__doc__
+
+    async def margin_v1_get_simple_earn_flexible_history_collateral_record(self, **params):
+        return await self._request_margin_api(
+            "get", "simple-earn/flexible/history/collateralRecord", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_simple_earn_flexible_history_collateral_record.__doc__ = Client.margin_v1_get_simple_earn_flexible_history_collateral_record.__doc__
+
+    async def margin_v1_get_simple_earn_flexible_history_rate_history(self, **params):
+        return await self._request_margin_api(
+            "get", "simple-earn/flexible/history/rateHistory", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_simple_earn_flexible_history_rate_history.__doc__ = Client.margin_v1_get_simple_earn_flexible_history_rate_history.__doc__
+
+    async def margin_v1_get_simple_earn_flexible_history_rewards_record(self, **params):
+        return await self._request_margin_api(
+            "get", "simple-earn/flexible/history/rewardsRecord", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_simple_earn_flexible_history_rewards_record.__doc__ = Client.margin_v1_get_simple_earn_flexible_history_rewards_record.__doc__
+
+    async def margin_v1_get_simple_earn_flexible_personal_left_quota(self, **params):
+        return await self._request_margin_api(
+            "get", "simple-earn/flexible/personalLeftQuota", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_simple_earn_flexible_personal_left_quota.__doc__ = Client.margin_v1_get_simple_earn_flexible_personal_left_quota.__doc__
+
+    async def margin_v1_post_simple_earn_flexible_set_auto_subscribe(self, **params):
+        return await self._request_margin_api(
+            "post", "simple-earn/flexible/setAutoSubscribe", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_simple_earn_flexible_set_auto_subscribe.__doc__ = Client.margin_v1_post_simple_earn_flexible_set_auto_subscribe.__doc__
+
+    async def margin_v1_get_simple_earn_flexible_subscription_preview(self, **params):
+        return await self._request_margin_api(
+            "get", "simple-earn/flexible/subscriptionPreview", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_simple_earn_flexible_subscription_preview.__doc__ = Client.margin_v1_get_simple_earn_flexible_subscription_preview.__doc__
+
+    async def margin_v1_get_simple_earn_locked_history_rewards_record(self, **params):
+        return await self._request_margin_api(
+            "get", "simple-earn/locked/history/rewardsRecord", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_simple_earn_locked_history_rewards_record.__doc__ = Client.margin_v1_get_simple_earn_locked_history_rewards_record.__doc__
+
+    async def margin_v1_get_simple_earn_locked_personal_left_quota(self, **params):
+        return await self._request_margin_api(
+            "get", "simple-earn/locked/personalLeftQuota", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_simple_earn_locked_personal_left_quota.__doc__ = Client.margin_v1_get_simple_earn_locked_personal_left_quota.__doc__
+
+    async def margin_v1_post_simple_earn_locked_set_auto_subscribe(self, **params):
+        return await self._request_margin_api(
+            "post", "simple-earn/locked/setAutoSubscribe", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_simple_earn_locked_set_auto_subscribe.__doc__ = Client.margin_v1_post_simple_earn_locked_set_auto_subscribe.__doc__
+
+    async def margin_v1_get_simple_earn_locked_subscription_preview(self, **params):
+        return await self._request_margin_api(
+            "get", "simple-earn/locked/subscriptionPreview", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_simple_earn_locked_subscription_preview.__doc__ = Client.margin_v1_get_simple_earn_locked_subscription_preview.__doc__
+
+    async def margin_v1_get_eth_staking_eth_history_rate_history(self, **params):
+        return await self._request_margin_api(
+            "get", "eth-staking/eth/history/rateHistory", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_eth_staking_eth_history_rate_history.__doc__ = Client.margin_v1_get_eth_staking_eth_history_rate_history.__doc__
+
+    async def margin_v1_get_eth_staking_eth_quota(self, **params):
+        return await self._request_margin_api(
+            "get", "eth-staking/eth/quota", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_eth_staking_eth_quota.__doc__ = Client.margin_v1_get_eth_staking_eth_quota.__doc__
+
+    async def margin_v1_get_eth_staking_wbeth_history_unwrap_history(self, **params):
+        return await self._request_margin_api(
+            "get", "eth-staking/wbeth/history/unwrapHistory", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_eth_staking_wbeth_history_unwrap_history.__doc__ = Client.margin_v1_get_eth_staking_wbeth_history_unwrap_history.__doc__
+
+    async def margin_v1_get_eth_staking_wbeth_history_wrap_history(self, **params):
+        return await self._request_margin_api(
+            "get", "eth-staking/wbeth/history/wrapHistory", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_eth_staking_wbeth_history_wrap_history.__doc__ = Client.margin_v1_get_eth_staking_wbeth_history_wrap_history.__doc__
+
+    async def margin_v1_get_onchain_yields_account(self, **params):
+        return await self._request_margin_api(
+            "get", "onchain-yields/account", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_onchain_yields_account.__doc__ = Client.margin_v1_get_onchain_yields_account.__doc__
+
+    async def margin_v1_get_onchain_yields_locked_history_redemption_record(self, **params):
+        return await self._request_margin_api(
+            "get", "onchain-yields/locked/history/redemptionRecord", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_onchain_yields_locked_history_redemption_record.__doc__ = Client.margin_v1_get_onchain_yields_locked_history_redemption_record.__doc__
+
+    async def margin_v1_get_onchain_yields_locked_history_rewards_record(self, **params):
+        return await self._request_margin_api(
+            "get", "onchain-yields/locked/history/rewardsRecord", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_onchain_yields_locked_history_rewards_record.__doc__ = Client.margin_v1_get_onchain_yields_locked_history_rewards_record.__doc__
+
+    async def margin_v1_get_onchain_yields_locked_history_subscription_record(self, **params):
+        return await self._request_margin_api(
+            "get", "onchain-yields/locked/history/subscriptionRecord", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_onchain_yields_locked_history_subscription_record.__doc__ = Client.margin_v1_get_onchain_yields_locked_history_subscription_record.__doc__
+
+    async def margin_v1_get_onchain_yields_locked_list(self, **params):
+        return await self._request_margin_api(
+            "get", "onchain-yields/locked/list", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_onchain_yields_locked_list.__doc__ = Client.margin_v1_get_onchain_yields_locked_list.__doc__
+
+    async def margin_v1_get_onchain_yields_locked_personal_left_quota(self, **params):
+        return await self._request_margin_api(
+            "get", "onchain-yields/locked/personalLeftQuota", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_onchain_yields_locked_personal_left_quota.__doc__ = Client.margin_v1_get_onchain_yields_locked_personal_left_quota.__doc__
+
+    async def margin_v1_get_onchain_yields_locked_position(self, **params):
+        return await self._request_margin_api(
+            "get", "onchain-yields/locked/position", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_onchain_yields_locked_position.__doc__ = Client.margin_v1_get_onchain_yields_locked_position.__doc__
+
+    async def margin_v1_post_onchain_yields_locked_redeem(self, **params):
+        return await self._request_margin_api(
+            "post", "onchain-yields/locked/redeem", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_onchain_yields_locked_redeem.__doc__ = Client.margin_v1_post_onchain_yields_locked_redeem.__doc__
+
+    async def margin_v1_post_onchain_yields_locked_set_auto_subscribe(self, **params):
+        return await self._request_margin_api(
+            "post", "onchain-yields/locked/setAutoSubscribe", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_onchain_yields_locked_set_auto_subscribe.__doc__ = Client.margin_v1_post_onchain_yields_locked_set_auto_subscribe.__doc__
+
+    async def margin_v1_post_onchain_yields_locked_set_redeem_option(self, **params):
+        return await self._request_margin_api(
+            "post", "onchain-yields/locked/setRedeemOption", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_onchain_yields_locked_set_redeem_option.__doc__ = Client.margin_v1_post_onchain_yields_locked_set_redeem_option.__doc__
+
+    async def margin_v1_post_onchain_yields_locked_subscribe(self, **params):
+        return await self._request_margin_api(
+            "post", "onchain-yields/locked/subscribe", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_onchain_yields_locked_subscribe.__doc__ = Client.margin_v1_post_onchain_yields_locked_subscribe.__doc__
+
+    async def margin_v1_get_onchain_yields_locked_subscription_preview(self, **params):
+        return await self._request_margin_api(
+            "get", "onchain-yields/locked/subscriptionPreview", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_onchain_yields_locked_subscription_preview.__doc__ = Client.margin_v1_get_onchain_yields_locked_subscription_preview.__doc__
+
+    async def margin_v1_get_soft_staking_history_rewards_record(self, **params):
+        return await self._request_margin_api(
+            "get", "soft-staking/history/rewardsRecord", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_soft_staking_history_rewards_record.__doc__ = Client.margin_v1_get_soft_staking_history_rewards_record.__doc__
+
+    async def margin_v1_get_soft_staking_list(self, **params):
+        return await self._request_margin_api(
+            "get", "soft-staking/list", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_soft_staking_list.__doc__ = Client.margin_v1_get_soft_staking_list.__doc__
+
+    async def margin_v1_get_soft_staking_set(self, **params):
+        return await self._request_margin_api(
+            "get", "soft-staking/set", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_soft_staking_set.__doc__ = Client.margin_v1_get_soft_staking_set.__doc__
+
+    async def margin_v1_get_loan_vip_accrued_interest(self, **params):
+        return await self._request_margin_api(
+            "get", "loan/vip/accruedInterest", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_loan_vip_accrued_interest.__doc__ = Client.margin_v1_get_loan_vip_accrued_interest.__doc__
+
+    async def margin_v1_get_loan_vip_collateral_data(self, **params):
+        return await self._request_margin_api(
+            "get", "loan/vip/collateral/data", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_loan_vip_collateral_data.__doc__ = Client.margin_v1_get_loan_vip_collateral_data.__doc__
+
+    async def margin_v1_post_loan_vip_fixed_borrow(self, **params):
+        return await self._request_margin_api(
+            "post", "loan/vip/fixed/borrow", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_loan_vip_fixed_borrow.__doc__ = Client.margin_v1_post_loan_vip_fixed_borrow.__doc__
+
+    async def margin_v1_get_loan_vip_fixed_market(self, **params):
+        return await self._request_margin_api(
+            "get", "loan/vip/fixed/market", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_loan_vip_fixed_market.__doc__ = Client.margin_v1_get_loan_vip_fixed_market.__doc__
+
+    async def margin_v1_get_loan_vip_interest_rate_history(self, **params):
+        return await self._request_margin_api(
+            "get", "loan/vip/interestRateHistory", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_loan_vip_interest_rate_history.__doc__ = Client.margin_v1_get_loan_vip_interest_rate_history.__doc__
+
+    async def margin_v1_get_loan_vip_request_data(self, **params):
+        return await self._request_margin_api(
+            "get", "loan/vip/request/data", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_loan_vip_request_data.__doc__ = Client.margin_v1_get_loan_vip_request_data.__doc__
+
+    async def margin_v1_get_address_verify_list(self, **params):
+        return await self._request_margin_api(
+            "get", "addressVerify/list", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_address_verify_list.__doc__ = Client.margin_v1_get_address_verify_list.__doc__
+
+    async def margin_v1_get_capital_withdraw_address_list(self, **params):
+        return await self._request_margin_api(
+            "get", "capital/withdraw/address/list", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_capital_withdraw_address_list.__doc__ = Client.margin_v1_get_capital_withdraw_address_list.__doc__
+
+    async def margin_v1_post_capital_withdraw_cancel(self, **params):
+        return await self._request_margin_api(
+            "post", "capital/withdraw/cancel", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_capital_withdraw_cancel.__doc__ = Client.margin_v1_post_capital_withdraw_cancel.__doc__
+
+    async def margin_v1_get_capital_withdraw_quota(self, **params):
+        return await self._request_margin_api(
+            "get", "capital/withdraw/quota", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_capital_withdraw_quota.__doc__ = Client.margin_v1_get_capital_withdraw_quota.__doc__
+
+    async def margin_v1_put_localentity_broker_deposit_provide_info(self, **params):
+        return await self._request_margin_api(
+            "put", "localentity/broker/deposit/provide-info", signed=True, data=params, version=1
+        )
+
+    margin_v1_put_localentity_broker_deposit_provide_info.__doc__ = Client.margin_v1_put_localentity_broker_deposit_provide_info.__doc__
+
+    async def margin_v1_post_localentity_broker_withdraw_apply(self, **params):
+        return await self._request_margin_api(
+            "post", "localentity/broker/withdraw/apply", signed=True, data=params, version=1
+        )
+
+    margin_v1_post_localentity_broker_withdraw_apply.__doc__ = Client.margin_v1_post_localentity_broker_withdraw_apply.__doc__
+
+    async def margin_v1_get_localentity_questionnaire_requirements(self, **params):
+        return await self._request_margin_api(
+            "get", "localentity/questionnaire-requirements", signed=True, data=params, version=1
+        )
+
+    margin_v1_get_localentity_questionnaire_requirements.__doc__ = Client.margin_v1_get_localentity_questionnaire_requirements.__doc__
+
+    async def margin_v1_get_spot_open_symbol_list(self, **params):
+        return await self._request_margin_api(
+            "get", "spot/open-symbol-list", signed=False, data=params, version=1
+        )
+
+    margin_v1_get_spot_open_symbol_list.__doc__ = Client.margin_v1_get_spot_open_symbol_list.__doc__
+
+    async def margin_v2_get_localentity_deposit_history(self, **params):
+        return await self._request_margin_api(
+            "get", "localentity/deposit/history", signed=True, data=params, version=2
+        )
+
+    margin_v2_get_localentity_deposit_history.__doc__ = Client.margin_v2_get_localentity_deposit_history.__doc__
+
+    async def margin_v2_put_localentity_deposit_provide_info(self, **params):
+        return await self._request_margin_api(
+            "put", "localentity/deposit/provide-info", signed=True, data=params, version=2
+        )
+
+    margin_v2_put_localentity_deposit_provide_info.__doc__ = Client.margin_v2_put_localentity_deposit_provide_info.__doc__
