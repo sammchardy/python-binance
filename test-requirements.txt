@@ -10,5 +10,6 @@ tox
 setuptools
 aioresponses<0.7.9; python_version < "3.9"
 aioresponses; python_version >= "3.9"
+aiohttp<3.14  # aioresponses 0.7.9 cannot build responses for 3.14
 pre-commit
 orjson
