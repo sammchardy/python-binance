@@ -29,7 +29,7 @@ def main():
             return
 
         logger.info(f"symbol {depth_cache.symbol}")  # type: ignore[union-attr]
-        logger.info(depth_cache.get_bids()[:5])  # type: ignore[union-attr]
+        logger.info(depth_cache.get_bids(limit=5))  # type: ignore[union-attr]
 
     dcm.start_depth_cache(handle_depth_cache, symbol="BNBBTC")
     dcm.join()

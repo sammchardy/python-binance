@@ -1,12 +1,106 @@
 import logging
+from bisect import bisect_left, bisect_right
+from itertools import islice
 from operator import itemgetter
 import asyncio
+import threading
 import time
-from typing import Optional, Dict, Callable
+from typing import Any, Optional, Dict, Callable, List, Set
 
 from ..helpers import get_loop
 from .streams import BinanceSocketManager
 from .threaded_stream import ThreadedApiManager
+
+# Guards the sorted view in PriceLevels, as a cache can be read from several threads.
+# Shared by all caches so that a DepthCache can still be pickled and copied.
+_sort_lock = threading.Lock()
+
+
+class PriceLevels(dict):  # ruff: ignore[subclass-builtin]
+    """One side of an order book: a dict of raw price to quantity, readable in price order
+
+    Only prices that were added or removed since the last read are moved, so reading
+    the book does not sort it again.
+    """
+
+    # with more changes than this since the last read, sorting everything is quicker
+    MAX_INCREMENTAL_CHANGES = 500
+
+    def __init__(self, conv_type: Callable = float):
+        super().__init__()
+        self._conv_type = conv_type
+        self._changed: Set[Any] = set()  # raw prices added or removed since last read
+        self._converted: Dict[Any, Any] = {}  # raw price to converted price
+        # raw and converted prices, both in ascending price order
+        self._raw_order: List[Any] = []
+        self._price_order: List[Any] = []
+
+    def __reduce__(self):
+        return self.__class__, (self._conv_type,), None, None, iter(self.items())
+
+    def _track(self, raw):
+        # past the maximum everything is sorted again anyway, so stop collecting:
+        # the set must not grow forever in a book that is updated but never read
+        if len(self._changed) <= self.MAX_INCREMENTAL_CHANGES:
+            self._changed.add(raw)
+
+    def __setitem__(self, raw, quantity):
+        is_new = raw not in self
+        super().__setitem__(raw, quantity)
+        if is_new:
+            self._track(raw)
+
+    def __delitem__(self, raw):
+        super().__delitem__(raw)
+        self._track(raw)
+
+    def pop(self, raw, *default):
+        if raw in self:
+            self._track(raw)
+        return super().pop(raw, *default)
+
+    def _sort_all(self):
+        self._changed = set()
+        self._converted = {raw: self._conv_type(raw) for raw in list(self)}
+        self._raw_order = sorted(self._converted, key=self._converted.__getitem__)
+        self._price_order = [self._converted[raw] for raw in self._raw_order]
+
+    def _insert(self, raw):
+        price = self._converted[raw] = self._conv_type(raw)
+        index = bisect_right(self._price_order, price)
+        self._price_order.insert(index, price)
+        self._raw_order.insert(index, raw)
+
+    def _remove(self, raw):
+        index = bisect_left(self._price_order, self._converted.pop(raw))
+        index = self._raw_order.index(raw, index)
+        del self._price_order[index]
+        del self._raw_order[index]
+
+    def _sync(self):
+        if len(self._changed) > self.MAX_INCREMENTAL_CHANGES:
+            self._sort_all()
+            return
+        while self._changed:
+            raw = self._changed.pop()
+            if raw in self and raw not in self._converted:
+                self._insert(raw)
+            elif raw not in self and raw in self._converted:
+                self._remove(raw)
+        if len(self._raw_order) != len(self):
+            # changed in a way that is not tracked, e.g. dict.update
+            self._sort_all()
+
+    def in_price_order(self, reverse=False, limit: Optional[int] = None) -> List[List]:
+        """Get [price, quantity] lists sorted by price, only the first `limit` if given"""
+        with _sort_lock:
+            self._sync()
+            order = reversed if reverse else iter
+            prices = list(islice(order(self._price_order), limit))
+            raws = list(islice(order(self._raw_order), limit))
+        # a level can be removed by another thread while reading, leave it out then
+        levels = [[price, self.get(raw)] for price, raw in zip(prices, raws)]
+        return [level for level in levels if level[1] is not None]
 
 
 class DepthCache(object):
@@ -20,8 +114,8 @@ class DepthCache(object):
 
         """
         self.symbol = symbol
-        self._bids = {}
-        self._asks = {}
+        self._bids = PriceLevels(conv_type)
+        self._asks = PriceLevels(conv_type)
         self.update_time = None
         self.conv_type: Callable = conv_type
         self._log = logging.getLogger(__name__)
@@ -48,9 +142,12 @@ class DepthCache(object):
         if ask[1] == "0.00000000":
             del self._asks[ask[0]]
 
-    def get_bids(self):
-        """Get the current bids
+    def get_bids(self, limit: Optional[int] = None):
+        """Get the current bids, best price first
 
+        :param limit: Optional number of levels to return, default is all of them.
+            Asking for only the levels you need is much faster on a large book.
+        :type limit: int
         :return: list of bids with price and quantity as conv_type
 
         .. code-block:: python
@@ -79,11 +176,14 @@ class DepthCache(object):
             ]
 
         """
-        return DepthCache.sort_depth(self._bids, reverse=True, conv_type=self.conv_type)
+        return self._get_side(self._bids, reverse=True, limit=limit)
 
-    def get_asks(self):
-        """Get the current asks
+    def get_asks(self, limit: Optional[int] = None):
+        """Get the current asks, best price first
 
+        :param limit: Optional number of levels to return, default is all of them.
+            Asking for only the levels you need is much faster on a large book.
+        :type limit: int
         :return: list of asks with price and quantity as conv_type.
 
         .. code-block:: python
@@ -112,9 +212,14 @@ class DepthCache(object):
             ]
 
         """
-        return DepthCache.sort_depth(
-            self._asks, reverse=False, conv_type=self.conv_type
-        )
+        return self._get_side(self._asks, reverse=False, limit=limit)
+
+    def _get_side(self, side, reverse: bool, limit: Optional[int]):
+        if isinstance(side, PriceLevels):
+            return side.in_price_order(reverse, limit)
+        # managers of partial depth streams replace a side with the lists they receive
+        lst = DepthCache.sort_depth(side, reverse=reverse, conv_type=self.conv_type)
+        return list(islice(lst, limit))
 
     @staticmethod
     def sort_depth(vals, reverse=False, conv_type: Callable = float):

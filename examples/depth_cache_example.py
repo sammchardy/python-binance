@@ -39,8 +39,8 @@ async def main():
                 break
             
             # Get current bids and asks
-            bids = depth_cache.get_bids()[:5]  # Top 5 bids
-            asks = depth_cache.get_asks()[:5]  # Top 5 asks
+            bids = depth_cache.get_bids(limit=5)  # Top 5 bids
+            asks = depth_cache.get_asks(limit=5)  # Top 5 asks
             
             logger.info("Top 5 bids:")
             for bid in bids:
