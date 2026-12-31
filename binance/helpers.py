@@ -1,7 +1,7 @@
 import asyncio
 from decimal import Decimal
 import json
-from typing import Union, Optional, Dict
+from typing import Any, Union, Optional, Dict
 
 import dateparser
 import pytz
@@ -9,6 +9,27 @@ import pytz
 from datetime import datetime, timezone
 
 from binance.exceptions import UnknownDateFormat
+
+# load orjson if available, otherwise default to json
+orjson = None
+try:
+    import orjson as orjson
+except ImportError:
+    pass
+
+
+def json_loads(data: Union[str, bytes]) -> Any:
+    """Parse JSON with orjson when it is installed, otherwise with the standard library
+
+    Anything orjson rejects is parsed again with the standard library, so the result
+    and the exceptions raised are the same with or without orjson.
+    """
+    if orjson:
+        try:
+            return orjson.loads(data)
+        except ValueError:
+            pass
+    return json.loads(data)
 
 
 def date_to_milliseconds(date_str: str) -> int:

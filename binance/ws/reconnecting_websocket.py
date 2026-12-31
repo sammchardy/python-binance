@@ -207,7 +207,7 @@ class ReconnectingWebsocket:
                             self.ws.recv(), timeout=self.TIMEOUT
                         )
                         res = self._handle_message(res)
-                        self._log.debug(f"Received message: {res}")
+                        self._log.debug("Received message: %s", res)
                         if res:
                             if self._queue.qsize() < self.max_queue_size:
                                 await self._queue.put(res)
@@ -285,7 +285,13 @@ class ReconnectingWebsocket:
                     "Read loop has been closed, please reset the websocket connection and listen to the message error."
                 )
             try:
-                res = await asyncio.wait_for(self._queue.get(), timeout=self.TIMEOUT)
+                # skip the timeout machinery when a message is already waiting
+                if not self._queue.empty():
+                    res = self._queue.get_nowait()
+                else:
+                    res = await asyncio.wait_for(
+                        self._queue.get(), timeout=self.TIMEOUT
+                    )
             except asyncio.TimeoutError:
                 self._log.debug(f"no message in {self.TIMEOUT} seconds")
         return res

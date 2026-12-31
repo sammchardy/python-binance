@@ -253,13 +253,15 @@ def test_handle_response(client):
         {
             "status_code": 200,
             "text": '{"key": "value"}',
-            "json": lambda: {"key": "value"},
+            "content": b'{"key": "value"}',
         },
     )
     assert client._handle_response(mock_response) == {"key": "value"}
 
     # Test empty response
-    mock_empty_response = type("Response", (), {"status_code": 200, "text": ""})
+    mock_empty_response = type(
+        "Response", (), {"status_code": 200, "text": "", "content": b""}
+    )
     assert client._handle_response(mock_empty_response) == {}
 
     # Test invalid JSON response
@@ -269,7 +271,7 @@ def test_handle_response(client):
         {
             "status_code": 200,
             "text": "invalid json",
-            "json": lambda: exec("raise ValueError()"),
+            "content": b"invalid json",
         },
     )
     with pytest.raises(BinanceRequestException):
