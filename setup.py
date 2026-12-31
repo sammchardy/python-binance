@@ -14,7 +14,7 @@ with codecs.open(
     except IndexError:
         raise RuntimeError("Unable to determine version.")
 
-with open("README.rst", "r") as fh:
+with open("README.rst", encoding="utf-8") as fh:
     long_description = fh.read()
 
 setup(
