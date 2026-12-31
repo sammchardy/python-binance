@@ -1652,9 +1652,15 @@ class ThreadedWebsocketManager(ThreadedApiManager):
                     "Binance Socket Manager failed to initialize after 5 seconds"
                 )
             time.sleep(0.1)
-        socket = getattr(self._bsm, socket_name)(**params)
-        socket_path: str = path or socket._path  # noqa
-        self._socket_running[socket_path] = True
+        bsm = self._bsm
+        socket = self._call_in_loop(lambda: getattr(bsm, socket_name)(**params))
+        # account sockets only get a path once they are connected
+        socket_path: str = (
+            path
+            or socket._path
+            or ":".join([socket_name, *(str(value) for value in params.values())])
+        )
+        socket_path = self._register_socket(socket_path, socket)
         self._loop.call_soon_threadsafe(
             asyncio.create_task, self.start_listener(socket, socket_path, callback)
         )

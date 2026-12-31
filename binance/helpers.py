@@ -73,11 +73,36 @@ def round_step_size(
     return float(quantity - quantity % Decimal(str(step_size)))
 
 
+def format_number(value):
+    """Convert a float or Decimal to a string Binance accepts
+
+    ``str()`` switches to scientific notation for small and large values, e.g.
+    ``str(0.00001)`` is ``1e-05``, which Binance rejects as illegal characters.
+
+    :param value: number to convert
+
+    :return: str
+    """
+    text = str(value)
+    if "e" in text.lower() and isinstance(value, (float, Decimal)):
+        return format(Decimal(text), "f")
+    return text
+
+
 def convert_ts_str(ts_str):
+    """Convert a date string or datetime to a timestamp in milliseconds
+
+    Integers are taken as timestamps and returned unchanged. A datetime without a
+    timezone is read as UTC, the same as date strings.
+    """
     if ts_str is None:
         return ts_str
     if isinstance(ts_str, int):
         return ts_str
+    if isinstance(ts_str, datetime):
+        if ts_str.tzinfo is None:
+            ts_str = ts_str.replace(tzinfo=timezone.utc)
+        return round(ts_str.timestamp() * 1000)
     return date_to_milliseconds(ts_str)
 
 

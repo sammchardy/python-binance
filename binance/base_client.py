@@ -1,7 +1,7 @@
 from base64 import b64encode
 from pathlib import Path
 import random
-from typing import Dict, Optional, List, Tuple, Union, Any
+from typing import Dict, Iterator, Optional, List, Tuple, Union, Any
 
 import asyncio
 import hashlib
@@ -9,6 +9,7 @@ import json
 import hmac
 import logging
 import time
+from decimal import Decimal
 from Crypto.PublicKey import RSA, ECC
 from Crypto.Hash import SHA256
 from Crypto.Signature import pkcs1_15, eddsa
@@ -18,7 +19,8 @@ from urllib.parse import urlencode
 
 from binance.ws.websocket_api import WebsocketAPI
 
-from .helpers import get_loop
+from .enums import HistoricalKlinesType
+from .helpers import format_number, get_loop
 
 
 class BaseClient:
@@ -418,7 +420,15 @@ class BaseClient:
             return params
         params.setdefault("apiKey", self.API_KEY)
         params.setdefault("timestamp", int(time.time() * 1000 + self.timestamp_offset))
-        params = dict(sorted(params.items()))
+        # Decimals can't be serialised to JSON, and the signature has to be computed
+        # over the same text that is sent
+        params = {
+            key: format_number(value)
+            if isinstance(value, Decimal)
+            or (isinstance(value, float) and "e" in str(value))
+            else value
+            for key, value in sorted(params.items())
+        }
         return {**params, "signature": signature_func(params)}
 
     def _generate_ws_api_signature(self, data: Dict) -> str:
@@ -521,6 +531,42 @@ class BaseClient:
         return version
 
     @staticmethod
+    def _to_algo_order_params(params: Dict) -> None:
+        """Rename regular futures order params to their algo order equivalent"""
+        for name, algo_name in (
+            ("stopPrice", "triggerPrice"),
+            ("activationPrice", "activatePrice"),
+        ):
+            if name in params and algo_name not in params:
+                params[algo_name] = params.pop(name)
+
+    # COIN-M klines endpoints reject a longer time range
+    COIN_KLINES_MAX_RANGE = 200 * 24 * 60 * 60 * 1000
+    # COIN-M futures launched in August 2020
+    COIN_KLINES_FIRST_TS = 1596240000000
+    COIN_KLINES_TYPES = (
+        HistoricalKlinesType.FUTURES_COIN,
+        HistoricalKlinesType.FUTURES_COIN_MARK_PRICE,
+        HistoricalKlinesType.FUTURES_COIN_INDEX_PRICE,
+    )
+
+    @classmethod
+    def _coin_klines_ranges(
+        cls, start_ts: int, end_ts: Optional[int], span: Optional[int] = None
+    ) -> Iterator[Tuple[int, int]]:
+        """Split a time range into (start, end) pairs the COIN-M endpoints accept
+
+        When a range holds more than ``limit`` klines COIN-M may return the latest
+        ones instead of the earliest, so no range is longer than ``span``.
+        """
+        span = min(span or cls.COIN_KLINES_MAX_RANGE, cls.COIN_KLINES_MAX_RANGE)
+        now = int(time.time() * 1000)
+        end_ts = min(end_ts, now) if end_ts else now
+        while start_ts <= end_ts:
+            yield start_ts, min(start_ts + span - 1, end_ts)
+            start_ts += span
+
+    @staticmethod
     def uuid22(length=22):
         return format(random.getrandbits(length * 4), "x")
 
@@ -539,7 +585,7 @@ class BaseClient:
             if key == "signature":
                 has_signature = True
             else:
-                params.append((key, str(value)))
+                params.append((key, format_number(value)))
         # sort parameters by key
         params.sort(key=itemgetter(0))
         if has_signature:

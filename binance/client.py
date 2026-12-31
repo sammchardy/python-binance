@@ -876,8 +876,8 @@ class Client(BaseClient):
         :type symbol: str
         :param interval: Binance Kline interval
         :type interval: str
-        :param start_str: optional - start date string in UTC format or timestamp in milliseconds
-        :type start_str: str|int
+        :param start_str: optional - start date string in UTC format, datetime or timestamp in milliseconds
+        :type start_str: str|int|datetime
         :param end_str: optional - end date string in UTC format or timestamp in milliseconds (default will fetch everything up to now)
         :type end_str: str|int
         :param limit: Default 1000; max 1000.
@@ -896,6 +896,59 @@ class Client(BaseClient):
             limit=limit,
             klines_type=klines_type,
         )
+
+    def _coin_historical_klines(
+        self,
+        symbol,
+        interval,
+        start_ts: int,
+        end_ts: Optional[int],
+        limit: int,
+        klines_type: HistoricalKlinesType,
+    ):
+        """Iterate over COIN-M futures klines from start_ts
+
+        These endpoints reject time ranges over 200 days, so the first available
+        kline can't be looked up from timestamp 0 and pages have to be bounded.
+        """
+        day = 24 * 60 * 60 * 1000
+        first_ts = max(start_ts, self.COIN_KLINES_FIRST_TS)
+        # skip the time before the symbol was listed
+        for range_start, range_end in self._coin_klines_ranges(
+            first_ts - first_ts % day, end_ts
+        ):
+            klines = self._klines(
+                klines_type=klines_type,
+                symbol=symbol,
+                interval="1d",
+                limit=1000,
+                startTime=range_start,
+                endTime=range_end,
+            )
+            if klines:
+                first_ts = max(first_ts, klines[0][0])
+                break
+        else:
+            return
+
+        timeframe = interval_to_milliseconds(interval)
+        span = timeframe * limit if timeframe else None
+        for idx, (range_start, range_end) in enumerate(
+            self._coin_klines_ranges(first_ts, end_ts, span)
+        ):
+            # sleep after every 3rd call to be kind to the API
+            if idx and idx % 3 == 0:
+                time.sleep(1)
+            klines = self._klines(
+                klines_type=klines_type,
+                symbol=symbol,
+                interval=interval,
+                limit=limit,
+                startTime=range_start,
+                endTime=range_end,
+            )
+            for kline in klines:
+                yield kline
 
     def _historical_klines(
         self,
@@ -916,8 +969,8 @@ class Client(BaseClient):
         :type symbol: str
         :param interval: Binance Kline interval
         :type interval: str
-        :param start_str: optional - start date string in UTC format or timestamp in milliseconds
-        :type start_str: str|int
+        :param start_str: optional - start date string in UTC format, datetime or timestamp in milliseconds
+        :type start_str: str|int|datetime
         :param end_str: optional - end date string in UTC format or timestamp in milliseconds (default will fetch everything up to now)
         :type end_str: None|str|int
         :param limit: Default 1000; max 1000.
@@ -942,6 +995,15 @@ class Client(BaseClient):
 
         # if a start time was passed convert it
         start_ts = convert_ts_str(start_str)
+
+        if start_ts is not None and klines_type in self.COIN_KLINES_TYPES:
+            for kline in self._coin_historical_klines(
+                symbol, interval, start_ts, convert_ts_str(end_str), limit, klines_type
+            ):
+                output_data.append(kline)
+                if initial_limit_set and len(output_data) == limit:
+                    break
+            return output_data
 
         # establish first available start timestamp
         if start_ts is not None:
@@ -1022,8 +1084,8 @@ class Client(BaseClient):
         :type symbol: str
         :param interval: Binance Kline interval
         :type interval: str
-        :param start_str: optional - Start date string in UTC format or timestamp in milliseconds
-        :type start_str: str|int
+        :param start_str: optional - Start date string in UTC format, datetime or timestamp in milliseconds
+        :type start_str: str|int|datetime
         :param end_str: optional - end date string in UTC format or timestamp in milliseconds (default will fetch everything up to now)
         :type end_str: str|int
         :param limit: amount of candles to return per request (default 1000)
@@ -1058,8 +1120,8 @@ class Client(BaseClient):
         :type symbol: str
         :param interval: Binance Kline interval
         :type interval: str
-        :param start_str: optional - Start date string in UTC format or timestamp in milliseconds
-        :type start_str: str|int
+        :param start_str: optional - Start date string in UTC format, datetime or timestamp in milliseconds
+        :type start_str: str|int|datetime
         :param end_str: optional - end date string in UTC format or timestamp in milliseconds (default will fetch everything up to now)
         :type end_str: str|int
         :param klines_type: Historical klines type: SPOT or FUTURES
@@ -1079,6 +1141,13 @@ class Client(BaseClient):
 
         # if a start time was passed convert it
         start_ts = convert_ts_str(start_str)
+
+        if start_ts is not None and klines_type in self.COIN_KLINES_TYPES:
+            for kline in self._coin_historical_klines(
+                symbol, interval, start_ts, convert_ts_str(end_str), limit, klines_type
+            ):
+                yield kline
+            return
 
         # establish first available start timestamp
         if start_ts is not None:
@@ -7519,7 +7588,7 @@ class Client(BaseClient):
         return self._request_futures_api("get", "continuousKlines", data=params)
 
     def futures_historical_klines(
-        self, symbol: str, interval: str, start_str, end_str=None, limit=None
+        self, symbol: str, interval: str, start_str=None, end_str=None, limit=None
     ):
         """Get historical futures klines from Binance
 
@@ -7527,8 +7596,8 @@ class Client(BaseClient):
         :type symbol: str
         :param interval: Binance Kline interval
         :type interval: str
-        :param start_str: Start date string in UTC format or timestamp in milliseconds
-        :type start_str: str|int
+        :param start_str: optional - start date string in UTC format, datetime or timestamp in milliseconds (default will fetch the most recent klines)
+        :type start_str: str|int|datetime
         :param end_str: optional - end date string in UTC format or timestamp in milliseconds (default will fetch everything up to now)
         :type end_str: str|int
         :param limit: Default None (fetches full range in batches of max 1000 per request). To limit the number of rows, pass an integer.
@@ -7547,7 +7616,7 @@ class Client(BaseClient):
         )
 
     def futures_historical_mark_price_klines(
-        self, symbol: str, interval: str, start_str, end_str=None, limit=None
+        self, symbol: str, interval: str, start_str=None, end_str=None, limit=None
     ):
         """Get historical futures mark price klines from Binance
 
@@ -7555,8 +7624,8 @@ class Client(BaseClient):
         :type symbol: str
         :param interval: Binance Kline interval
         :type interval: str
-        :param start_str: Start date string in UTC format or timestamp in milliseconds
-        :type start_str: str|int
+        :param start_str: optional - start date string in UTC format, datetime or timestamp in milliseconds (default will fetch the most recent klines)
+        :type start_str: str|int|datetime
         :param end_str: optional - end date string in UTC format or timestamp in milliseconds (default will fetch everything up to now)
         :type end_str: str|int
         :param limit: Default None (fetches full range in batches of max 1000 per request). To limit the number of rows, pass an integer.
@@ -7575,7 +7644,7 @@ class Client(BaseClient):
         )
 
     def futures_historical_klines_generator(
-        self, symbol, interval, start_str, end_str=None
+        self, symbol, interval, start_str=None, end_str=None
     ):
         """Get historical futures klines generator from Binance
 
@@ -7583,8 +7652,8 @@ class Client(BaseClient):
         :type symbol: str
         :param interval: Binance Kline interval
         :type interval: str
-        :param start_str: Start date string in UTC format or timestamp in milliseconds
-        :type start_str: str|int
+        :param start_str: optional - start date string in UTC format, datetime or timestamp in milliseconds (default will fetch the most recent klines)
+        :type start_str: str|int|datetime
         :param end_str: optional - end date string in UTC format or timestamp in milliseconds (default will fetch everything up to now)
         :type end_str: str|int
 
@@ -7938,9 +8007,7 @@ class Client(BaseClient):
             # Remove newClientOrderId if it was added by default
             params.pop("newClientOrderId", None)
             params["algoType"] = "CONDITIONAL"
-            # Convert stopPrice to triggerPrice for algo orders (camelCase per API docs)
-            if "stopPrice" in params and "triggerPrice" not in params:
-                params["triggerPrice"] = params.pop("stopPrice")
+            self._to_algo_order_params(params)
             return self._request_futures_api("post", "algoOrder", True, data=params)
         else:
             # Use regular order endpoint
@@ -14426,9 +14493,7 @@ class Client(BaseClient):
             params.pop("newClientOrderId", None)
             if "algoType" not in params:
                 params["algoType"] = "CONDITIONAL"
-            # Convert stopPrice to triggerPrice for algo orders
-            if "stopPrice" in params and "triggerPrice" not in params:
-                params["triggerPrice"] = params.pop("stopPrice")
+            self._to_algo_order_params(params)
             return self._ws_futures_api_request_sync("algoOrder.place", True, params)
         else:
             # Use regular order endpoint
@@ -14542,8 +14607,8 @@ class Client(BaseClient):
         :type priceProtect: str
         :param reduceOnly: optional - "true" or "false", default "false"
         :type reduceOnly: str
-        :param activationPrice: optional - Used with TRAILING_STOP_MARKET orders
-        :type activationPrice: decimal
+        :param activatePrice: optional - Used with TRAILING_STOP_MARKET orders
+        :type activatePrice: decimal
         :param callbackRate: optional - Used with TRAILING_STOP_MARKET orders, min 0.1, max 10
         :type callbackRate: decimal
         :param clientAlgoId: optional - A unique id among open orders

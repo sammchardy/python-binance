@@ -528,6 +528,59 @@ class AsyncClient(BaseClient):
 
     get_historical_klines.__doc__ = Client.get_historical_klines.__doc__
 
+    async def _coin_historical_klines(
+        self,
+        symbol,
+        interval,
+        start_ts: int,
+        end_ts: Optional[int],
+        limit: int,
+        klines_type: HistoricalKlinesType,
+    ):
+        """Iterate over COIN-M futures klines from start_ts
+
+        These endpoints reject time ranges over 200 days, so the first available
+        kline can't be looked up from timestamp 0 and pages have to be bounded.
+        """
+        day = 24 * 60 * 60 * 1000
+        first_ts = max(start_ts, self.COIN_KLINES_FIRST_TS)
+        # skip the time before the symbol was listed
+        for range_start, range_end in self._coin_klines_ranges(
+            first_ts - first_ts % day, end_ts
+        ):
+            klines = await self._klines(
+                klines_type=klines_type,
+                symbol=symbol,
+                interval="1d",
+                limit=1000,
+                startTime=range_start,
+                endTime=range_end,
+            )
+            if klines:
+                first_ts = max(first_ts, klines[0][0])
+                break
+        else:
+            return
+
+        timeframe = interval_to_milliseconds(interval)
+        span = timeframe * limit if timeframe else None
+        for idx, (range_start, range_end) in enumerate(
+            self._coin_klines_ranges(first_ts, end_ts, span)
+        ):
+            # sleep after every 3rd call to be kind to the API
+            if idx and idx % 3 == 0:
+                await asyncio.sleep(1)
+            klines = await self._klines(
+                klines_type=klines_type,
+                symbol=symbol,
+                interval=interval,
+                limit=limit,
+                startTime=range_start,
+                endTime=range_end,
+            )
+            for kline in klines:
+                yield kline
+
     async def _historical_klines(
         self,
         symbol,
@@ -548,8 +601,19 @@ class AsyncClient(BaseClient):
         # convert interval to useful value in seconds
         timeframe = interval_to_milliseconds(interval)
 
-        # establish first available start timestamp
+        # if a start time was passed convert it
         start_ts = convert_ts_str(start_str)
+
+        if start_ts is not None and klines_type in self.COIN_KLINES_TYPES:
+            async for kline in self._coin_historical_klines(
+                symbol, interval, start_ts, convert_ts_str(end_str), limit, klines_type
+            ):
+                output_data.append(kline)
+                if initial_limit_set and len(output_data) == limit:
+                    break
+            return output_data
+
+        # establish first available start timestamp
         if start_ts is not None:
             first_valid_ts = await self._get_earliest_valid_timestamp(
                 symbol, interval, klines_type
@@ -641,6 +705,13 @@ class AsyncClient(BaseClient):
 
         # if a start time was passed convert it
         start_ts = convert_ts_str(start_str)
+
+        if start_ts is not None and klines_type in self.COIN_KLINES_TYPES:
+            async for kline in self._coin_historical_klines(
+                symbol, interval, start_ts, convert_ts_str(end_str), limit, klines_type
+            ):
+                yield kline
+            return
 
         # establish first available start timestamp
         if start_ts is not None:
@@ -1979,7 +2050,7 @@ class AsyncClient(BaseClient):
     futures_continuous_klines.__doc__ = Client.futures_continuous_klines.__doc__
 
     async def futures_historical_klines(
-        self, symbol: str, interval: str, start_str, end_str=None, limit=None
+        self, symbol: str, interval: str, start_str=None, end_str=None, limit=None
     ):
         return await self._historical_klines(
             symbol,
@@ -1993,7 +2064,7 @@ class AsyncClient(BaseClient):
     futures_historical_klines.__doc__ = Client.futures_historical_klines.__doc__
 
     async def futures_historical_klines_generator(
-        self, symbol, interval, start_str, end_str=None
+        self, symbol, interval, start_str=None, end_str=None
     ):
         return self._historical_klines_generator(
             symbol,
@@ -2195,9 +2266,7 @@ class AsyncClient(BaseClient):
             # Remove newClientOrderId if it was added by default
             params.pop("newClientOrderId", None)
             params["algoType"] = "CONDITIONAL"
-            # Convert stopPrice to triggerPrice for algo orders (camelCase per API docs)
-            if "stopPrice" in params and "triggerPrice" not in params:
-                params["triggerPrice"] = params.pop("stopPrice")
+            self._to_algo_order_params(params)
             return await self._request_futures_api("post", "algoOrder", True, data=params)
         else:
             # Use regular order endpoint
@@ -2857,7 +2926,7 @@ class AsyncClient(BaseClient):
     futures_delivery_price.__doc__ = Client.futures_delivery_price.__doc__
 
     async def futures_historical_mark_price_klines(
-        self, symbol: str, interval: str, start_str, end_str=None, limit=None
+        self, symbol: str, interval: str, start_str=None, end_str=None, limit=None
     ):
         return await self._historical_klines(
             symbol,
@@ -4867,9 +4936,7 @@ class AsyncClient(BaseClient):
             params.pop("newClientOrderId", None)
             if "algoType" not in params:
                 params["algoType"] = "CONDITIONAL"
-            # Convert stopPrice to triggerPrice for algo orders
-            if "stopPrice" in params and "triggerPrice" not in params:
-                params["triggerPrice"] = params.pop("stopPrice")
+            self._to_algo_order_params(params)
             return await self._ws_futures_api_request("algoOrder.place", True, params)
         else:
             # Use regular order endpoint

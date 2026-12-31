@@ -1,5 +1,29 @@
 Changelog
 
+Unreleased
+^^^^^^^^^^
+
+**Fixed**
+
+- fix: ``activationPrice`` was ignored for futures trailing stop orders since they moved to the algo order endpoint #1658
+- fix: threaded managers use their own event loop, fixes "This event loop is already running" with several managers, a sync client in the same thread or Jupyter #1354 #1409 #1575
+- fix: sockets started from another thread never received messages #1543
+- fix: threaded sockets that fail to connect send an error message to the callback, and no longer prevent the manager from stopping #1571 #1083
+- fix: threaded sockets that gave up reconnecting called the callback in an endless loop, the socket now stops after the ``ReadLoopClosed`` message #917
+- fix: an exception in a socket callback no longer ends the stream, it is logged
+- fix: ``start_user_socket`` and the other account sockets return a name that can be used with ``stop_socket`` #964
+- fix: closing a socket took up to 10 seconds #1584
+- fix: depth cache managers raise ``ReadLoopClosed`` instead of blocking when the socket gave up reconnecting
+- fix: ``limit`` was ignored by the futures depth cache, values above 20 use the largest available stream (20 levels) #1210 #1237 #1257
+- fix: historical klines for COIN-M futures failed with "Maximum time interval is 200 days" #1265
+- fix: small and large numbers were sent in scientific notation and rejected as illegal characters #1173 #1213
+- fix: ``Decimal`` params in signed WebSocket API requests #1575
+
+**Added**
+
+- feat: historical klines methods accept ``datetime`` objects #1557
+- feat: ``start_str`` is optional for ``futures_historical_klines`` #1333
+
 v1.0.38 - 2026-12-09
 ^^^^^^^^^^^^^^^^^^^^
 

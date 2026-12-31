@@ -4,6 +4,7 @@ import asyncio
 import time
 from typing import Optional, Dict, Callable
 
+from ..exceptions import ReadLoopClosed
 from ..helpers import get_loop
 from .streams import BinanceSocketManager
 from .threaded_stream import ThreadedApiManager
@@ -194,8 +195,13 @@ class BaseDepthCacheManager:
             try:
                 res = await asyncio.wait_for(self._socket.recv(), timeout=self.TIMEOUT)
                 self._log.debug(f"Received message: {res}")
+            except ReadLoopClosed:
+                # the socket gave up reconnecting, no message will arrive anymore
+                raise
             except Exception as e:
-                self._log.warning(f"Exception recieving message: {e.__class__.__name__} (e) ")
+                self._log.warning(
+                    f"Exception receiving message: {e.__class__.__name__} ({e})"
+                )
             else:
                 dc = await self._depth_event(res)
         return dc
@@ -408,6 +414,9 @@ class DepthCacheManager(BaseDepthCacheManager):
 
 
 class FuturesDepthCacheManager(BaseDepthCacheManager):
+    # number of levels available on the partial depth stream
+    DEPTH_LEVELS = (5, 10, 20)
+
     async def _process_depth_message(self, msg):
         """Process a depth event message.
 
@@ -427,8 +436,18 @@ class FuturesDepthCacheManager(BaseDepthCacheManager):
         self._depth_cache.update_time = msg.get("E") or msg.get("lastUpdateId")
 
     def _get_socket(self):
-        sock = self._bm.futures_depth_socket(self._symbol)
-        return sock
+        depth = 10
+        if self._limit:
+            depth = next(
+                (level for level in self.DEPTH_LEVELS if level >= int(self._limit)),
+                self.DEPTH_LEVELS[-1],
+            )
+            if int(self._limit) > depth:
+                self._log.warning(
+                    f"Futures depth streams have at most {depth} levels, "
+                    f"limit {self._limit} is not available"
+                )
+        return self._bm.futures_depth_socket(self._symbol, depth=str(depth))
 
 
 class OptionsDepthCacheManager(BaseDepthCacheManager):
@@ -459,21 +478,24 @@ class ThreadedDepthCacheManager(ThreadedApiManager):
         **kwargs,
     ) -> str:
         while not self._client:
+            if not self._running:
+                raise RuntimeError("Binance client failed to initialize")
             time.sleep(0.01)
 
-        dcm = dcm_class(
-            client=self._client,
-            symbol=symbol,
-            loop=self._loop,
-            refresh_interval=refresh_interval,
-            bm=bm,
-            limit=limit,
-            conv_type=conv_type,
-            **kwargs,
+        dcm = self._call_in_loop(
+            lambda: dcm_class(
+                client=self._client,
+                symbol=symbol,
+                loop=self._loop,
+                refresh_interval=refresh_interval,
+                bm=bm,
+                limit=limit,
+                conv_type=conv_type,
+                **kwargs,
+            )
         )
-        path = symbol.lower() + "@depth" + str(limit)
-        self._socket_running[path] = True
-        self._loop.call_soon(
+        path = self._register_socket(symbol.lower() + "@depth" + str(limit), dcm)
+        self._loop.call_soon_threadsafe(
             asyncio.create_task, self.start_listener(dcm, path, callback)
         )
         return path
