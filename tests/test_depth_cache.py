@@ -1,6 +1,7 @@
-from binance.ws.depthcache import DepthCache
+from binance.ws.depthcache import DepthCache, DepthCacheManager
 from decimal import Decimal
 import pytest
+from unittest.mock import AsyncMock, MagicMock
 
 TEST_SYMBOL = "BNBBTC"
 
@@ -47,3 +48,65 @@ def test_add_asks(fresh_cache):
 
     assert isinstance(asks[0][0], Decimal)
     assert isinstance(asks[0][1], Decimal)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("first_update_id", [98, 101])
+async def test_depth_cache_accepts_update_covering_next_id(first_update_id):
+    """An update can overlap the REST snapshot rather than start at its next ID."""
+    client = MagicMock()
+    client.get_order_book = AsyncMock(
+        return_value={
+            "lastUpdateId": 100,
+            "bids": [["1.0", "3"], ["0.9", "4"]],
+            "asks": [["1.1", "5"]],
+        }
+    )
+    socket = AsyncMock()
+    socket.recv.side_effect = [
+        {"U": first_update_id, "u": 102, "b": [["1.0", "6"]], "a": [], "E": 1},
+        {"U": 101, "u": 102, "b": [["1.0", "9"]], "a": [], "E": 2},
+        {"U": 103, "u": 104, "b": [], "a": [["1.1", "7"]], "E": 3},
+    ]
+    bm = MagicMock()
+    bm.depth_socket.return_value = socket
+
+    async with DepthCacheManager(client, TEST_SYMBOL, bm=bm) as manager:
+        cache = await manager.recv()
+        assert cache.get_bids() == [[1.0, 6.0], [0.9, 4.0]]
+        assert cache.get_asks() == [[1.1, 5.0]]
+        assert cache.update_time == 1
+        client.get_order_book.assert_awaited_once()
+
+        # Ignore the stale duplicate and apply the next sequential event.
+        cache = await manager.recv()
+        assert cache.get_bids() == [[1.0, 6.0], [0.9, 4.0]]
+        assert cache.get_asks() == [[1.1, 7.0]]
+        assert cache.update_time == 3
+        client.get_order_book.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_depth_cache_resyncs_when_update_starts_after_next_id():
+    client = MagicMock()
+    client.get_order_book = AsyncMock(
+        side_effect=[
+            {"lastUpdateId": 100, "bids": [["1.0", "3"]], "asks": []},
+            {"lastUpdateId": 104, "bids": [["0.9", "4"]], "asks": []},
+        ]
+    )
+    socket = AsyncMock()
+    socket.recv.return_value = {
+        "U": 105,
+        "u": 106,
+        "b": [["1.0", "6"]],
+        "a": [],
+        "E": 1,
+    }
+    bm = MagicMock()
+    bm.depth_socket.return_value = socket
+
+    async with DepthCacheManager(client, TEST_SYMBOL, bm=bm) as manager:
+        cache = await manager.recv()
+        assert cache.get_bids() == [[1.0, 6.0], [0.9, 4.0]]
+        assert client.get_order_book.await_count == 2
