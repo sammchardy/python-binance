@@ -33,9 +33,10 @@ class DepthCache(object):
         :return:
 
         """
-        self._bids[bid[0]] = self.conv_type(bid[1])
-        if bid[1] == "0.00000000":
-            del self._bids[bid[0]]
+        if float(bid[1]) == 0:
+            self._bids.pop(bid[0], None)
+        else:
+            self._bids[bid[0]] = self.conv_type(bid[1])
 
     def add_ask(self, ask):
         """Add an ask to the cache
@@ -44,9 +45,10 @@ class DepthCache(object):
         :return:
 
         """
-        self._asks[ask[0]] = self.conv_type(ask[1])
-        if ask[1] == "0.00000000":
-            del self._asks[ask[0]]
+        if float(ask[1]) == 0:
+            self._asks.pop(ask[0], None)
+        else:
+            self._asks[ask[0]] = self.conv_type(ask[1])
 
     def get_bids(self):
         """Get the current bids
@@ -387,10 +389,15 @@ class DepthCacheManager(BaseDepthCacheManager):
         if msg["u"] <= self._last_update_id:
             # ignore any updates before the initial update id
             return
-        elif msg["U"] != self._last_update_id + 1:
-            # if not buffered check we get sequential updates
-            # otherwise init cache again
+        elif msg["U"] > self._last_update_id + 1:
+            # updates were missed, get a new snapshot
             await self._init_cache()
+            if msg["u"] <= self._last_update_id:
+                # the new snapshot already contains this update
+                return self._depth_cache
+            if msg["U"] > self._last_update_id + 1:
+                # the snapshot is too old to continue from, the next update retries
+                return
 
         # add any bid or ask values
         self._apply_orders(msg)
@@ -407,7 +414,19 @@ class DepthCacheManager(BaseDepthCacheManager):
         return res
 
 
-class FuturesDepthCacheManager(BaseDepthCacheManager):
+class PartialDepthCacheManager(BaseDepthCacheManager):
+    """Base for streams where every message contains the complete top of the book"""
+
+    def _apply_orders(self, msg):
+        assert self._depth_cache
+        self._depth_cache._bids = msg.get("b", [])
+        self._depth_cache._asks = msg.get("a", [])
+
+        # keeping update time
+        self._depth_cache.update_time = msg.get("E") or msg.get("lastUpdateId")
+
+
+class FuturesDepthCacheManager(PartialDepthCacheManager):
     async def _process_depth_message(self, msg):
         """Process a depth event message.
 
@@ -418,20 +437,12 @@ class FuturesDepthCacheManager(BaseDepthCacheManager):
         msg = msg.get("data")
         return await super()._process_depth_message(msg)
 
-    def _apply_orders(self, msg):
-        assert self._depth_cache
-        self._depth_cache._bids = msg.get("b", [])
-        self._depth_cache._asks = msg.get("a", [])
-
-        # keeping update time
-        self._depth_cache.update_time = msg.get("E") or msg.get("lastUpdateId")
-
     def _get_socket(self):
         sock = self._bm.futures_depth_socket(self._symbol)
         return sock
 
 
-class OptionsDepthCacheManager(BaseDepthCacheManager):
+class OptionsDepthCacheManager(PartialDepthCacheManager):
     def _get_socket(self):
         return self._bm.options_depth_socket(self._symbol)
 

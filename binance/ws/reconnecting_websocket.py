@@ -33,6 +33,7 @@ except ImportError:
 import websockets as ws
 
 from binance.exceptions import (
+    BinanceAPIException,
     BinanceWebsocketClosed,
     BinanceWebsocketUnableToConnect,
     BinanceWebsocketQueueOverflow,
@@ -232,6 +233,7 @@ class ReconnectingWebsocket:
                     ConnectionClosedError,
                     ConnectionClosedOK,
                     BinanceWebsocketClosed,
+                    BinanceAPIException,
                 ) as e:
                     # reports errors and continue loop
                     self._log.error(f"{e.__class__.__name__} ({e})")

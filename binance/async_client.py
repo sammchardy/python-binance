@@ -1,7 +1,7 @@
 import asyncio
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
-from urllib.parse import urlencode, quote
+from urllib.parse import urlencode
 import time
 import warnings
 import aiohttp
@@ -14,7 +14,6 @@ from binance.exceptions import (
     NotImplementedException,
 )
 from binance.helpers import (
-    convert_list_to_json_array,
     convert_ts_str,
     get_loop,
     interval_to_milliseconds,
@@ -127,9 +126,9 @@ class AsyncClient(BaseClient):
         if self.session:
             assert self.session
             await self.session.close()
-        if self.ws_api:
-            await self.ws_api.close()
-            self._ws_api = None
+        for ws_api in (self.ws_api, self.ws_future, self.ws_future_coin):
+            if ws_api:
+                await ws_api.close()
 
     close_connection.__doc__ = Client.close_connection.__doc__
 
@@ -151,18 +150,16 @@ class AsyncClient(BaseClient):
 
         kwargs = self._get_request_kwargs(method, signed, force_params, **kwargs)
 
-        if method == "get":
-            # url encode the query string
-            if "params" in kwargs:
-                uri = f"{uri}?{kwargs['params']}"
-                kwargs.pop("params")
+        if "params" in kwargs:
+            # aiohttp would encode the query string again, which breaks the signature
+            uri = f"{uri}?{kwargs.pop('params')}"
 
         data = kwargs.get("data")
         if data is not None:
             del kwargs["data"]
 
         if (
-            signed and self.PRIVATE_KEY and data
+            signed and self.PRIVATE_KEY and data and not isinstance(data, str)
         ):  # handle issues with signing using eddsa/rsa and POST requests
             dict_data = Client.convert_to_dict(data)
             signature = dict_data["signature"] if "signature" in dict_data else None
@@ -358,6 +355,9 @@ class AsyncClient(BaseClient):
         response = await self._get(
             "ticker/price", data=params
         )
+        if symbol and isinstance(response, dict):
+            # a single ticker is returned when a symbol is given
+            return [response]
         if isinstance(response, list) and all(isinstance(item, dict) for item in response):
             return response
         raise TypeError("Expected a list of dictionaries")
@@ -578,7 +578,7 @@ class AsyncClient(BaseClient):
                 output_data += temp_data
 
             # check if output_data is greater than limit and truncate if needed and break loop
-            if initial_limit_set and len(output_data) > limit:
+            if initial_limit_set and len(output_data) >= limit:
                 output_data = output_data[:limit]
                 break
 
@@ -590,10 +590,10 @@ class AsyncClient(BaseClient):
 
             # set our start timestamp using the last value in the array
             # and increment next call by our timeframe
-            start_ts = temp_data[-1][0] + timeframe
+            start_ts = self._next_kline_start(temp_data[-1], timeframe)
 
             # exit loop if we reached end_ts before reaching <limit> klines
-            if end_ts and start_ts >= end_ts:
+            if end_ts and start_ts > end_ts:
                 break
 
             # sleep after every 3rd call to be kind to the API
@@ -611,7 +611,7 @@ class AsyncClient(BaseClient):
         interval,
         start_str=None,
         end_str=None,
-        limit=1000,
+        limit=None,
         klines_type: HistoricalKlinesType = HistoricalKlinesType.SPOT,
     ):
         return self._historical_klines_generator(
@@ -633,9 +633,12 @@ class AsyncClient(BaseClient):
         interval,
         start_str=None,
         end_str=None,
-        limit=1000,
+        limit=None,
         klines_type: HistoricalKlinesType = HistoricalKlinesType.SPOT,
     ):
+        if limit is None:
+            limit = 1000
+
         # convert interval to useful value in seconds
         timeframe = interval_to_milliseconds(interval)
 
@@ -678,10 +681,10 @@ class AsyncClient(BaseClient):
                 break
 
             # increment next call by our timeframe
-            start_ts = output_data[-1][0] + timeframe
+            start_ts = self._next_kline_start(output_data[-1], timeframe)
 
             # exit loop if we reached end_ts before reaching <limit> klines
-            if end_ts and start_ts >= end_ts:
+            if end_ts and start_ts > end_ts:
                 break
 
             # sleep after every 3rd call to be kind to the API
@@ -1196,7 +1199,7 @@ class AsyncClient(BaseClient):
 
     async def margin_manual_liquidation(self, **params):
         return await self._request_margin_api(
-            "get", "margin/manual-liquidation", True, data=params
+            "post", "margin/manual-liquidation", True, data=params
         )
 
     margin_manual_liquidation.__doc__ = Client.margin_manual_liquidation.__doc__
@@ -2294,13 +2297,9 @@ class AsyncClient(BaseClient):
     futures_create_test_order.__doc__ = Client.futures_create_test_order.__doc__
 
     async def futures_place_batch_order(self, **params):
-        for order in params["batchOrders"]:
-            if "newClientOrderId" not in order:
-                order["newClientOrderId"] = self.CONTRACT_ORDER_PREFIX + self.uuid22()
-                order = self._order_params(order)
-        query_string = urlencode(params).replace("%40", "@").replace("%27", "%22")
-        params["batchOrders"] = query_string[12:]
-
+        params["batchOrders"] = self._prepare_batch_orders(
+            params["batchOrders"], "newClientOrderId"
+        )
         return await self._request_futures_api(
             "post", "batchOrders", True, data=params, force_params=True
         )
@@ -2370,16 +2369,12 @@ class AsyncClient(BaseClient):
     futures_cancel_all_open_orders.__doc__ = Client.futures_cancel_all_open_orders.__doc__
 
     async def futures_cancel_orders(self, **params):
-        if params.get("orderidlist"):
-            params["orderidlist"] = quote(
-                str(convert_list_to_json_array(params["orderidlist"]))
-            )
-        if params.get("origclientorderidlist"):
-            params["origclientorderidlist"] = quote(
-                str(convert_list_to_json_array(params["origclientorderidlist"]))
-            )
         return await self._request_futures_api(
-            "delete", "batchOrders", True, data=params, force_params=True
+            "delete",
+            "batchOrders",
+            True,
+            data=self._encode_cancel_lists(params),
+            force_params=True,
         )
 
     futures_cancel_orders.__doc__ = Client.futures_cancel_orders.__doc__
@@ -2737,15 +2732,11 @@ class AsyncClient(BaseClient):
     futures_coin_create_order.__doc__ = Client.futures_coin_create_order.__doc__
 
     async def futures_coin_place_batch_order(self, **params):
-        for order in params["batchOrders"]:
-            if "newClientOrderId" not in order:
-                order["newClientOrderId"] = self.CONTRACT_ORDER_PREFIX + self.uuid22()
-        query_string = urlencode(params)
-        query_string = query_string.replace("%27", "%22")
-        params["batchOrders"] = query_string[12:]
-
+        params["batchOrders"] = self._prepare_batch_orders(
+            params["batchOrders"], "newClientOrderId"
+        )
         return await self._request_futures_coin_api(
-            "post", "batchOrders", True, data=params
+            "post", "batchOrders", True, data=params, force_params=True
         )
 
     futures_coin_place_batch_order.__doc__ = Client.futures_coin_place_batch_order.__doc__
@@ -2957,16 +2948,12 @@ class AsyncClient(BaseClient):
     futures_coin_cancel_all_open_orders.__doc__ = Client.futures_coin_cancel_all_open_orders.__doc__
 
     async def futures_coin_cancel_orders(self, **params):
-        if params.get("orderidlist"):
-            params["orderidlist"] = quote(
-                str(convert_list_to_json_array(params["orderidlist"]))
-            )
-        if params.get("origclientorderidlist"):
-            params["origclientorderidlist"] = quote(
-                str(convert_list_to_json_array(params["origclientorderidlist"]))
-            )
         return await self._request_futures_coin_api(
-            "delete", "batchOrders", True, data=params
+            "delete",
+            "batchOrders",
+            True,
+            data=self._encode_cancel_lists(params),
+            force_params=True,
         )
 
     futures_coin_cancel_orders.__doc__ = Client.futures_coin_cancel_orders.__doc__
@@ -3235,9 +3222,9 @@ class AsyncClient(BaseClient):
     options_place_order.__doc__ = Client.options_place_order.__doc__
 
     async def options_place_batch_order(self, **params):
-        for order in params["batchOrders"]:
-            if "newClientOrderId" not in order:
-                order["newClientOrderId"] = self.CONTRACT_ORDER_PREFIX + self.uuid22()
+        # `batchOrders` is accepted for backward compatibility
+        orders = params.pop("batchOrders", None) or params.pop("orders")
+        params["orders"] = self._prepare_batch_orders(orders, "clientOrderId")
         return await self._request_options_api(
             "post", "batchOrders", signed=True, data=params
         )

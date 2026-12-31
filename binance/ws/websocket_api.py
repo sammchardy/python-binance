@@ -93,10 +93,13 @@ class WebsocketAPI(ReconnectingWebsocket):
                     self.json_dumps(parsed_msg["error"]),
                 )
         if req_id is not None and req_id in self._responses:
-            if exception is not None:
-                self._responses[req_id].set_exception(exception)
+            future = self._responses[req_id]
+            if future.done():
+                self._log.debug(f"Ignoring response for finished request {req_id}")
+            elif exception is not None:
+                future.set_exception(exception)
             else:
-                self._responses[req_id].set_result(parsed_msg)
+                future.set_result(parsed_msg)
             return None  # Don't queue request-response messages
         elif exception is not None:
             raise exception
@@ -119,7 +122,11 @@ class WebsocketAPI(ReconnectingWebsocket):
                     self.ws is None
                     or (isinstance(self.ws, WebSocketClientProtocol) and self.ws.closed)
                     or self.ws_state != WSListenerState.STREAMING
+                    or not self._handle_read_loop
                 ):
+                    if self.ws and not self._handle_read_loop:
+                        # nothing reads from this connection anymore
+                        await self.ws.close()
                     await self.connect()
 
                     # Wait for connection to be ready
