@@ -146,5 +146,6 @@ with open(
         symbol, interval, date_to_milliseconds(start), date_to_milliseconds(end)
     ),
     "w",  # set file write mode
+    encoding="utf-8",
 ) as f:
     f.write(json.dumps(klines))

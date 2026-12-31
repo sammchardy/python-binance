@@ -198,7 +198,7 @@ def check_method_in_file(method, endpoint, file_name):
         print(f"No known request function for endpoint: {endpoint}")
         return False
 
-    with open(file_name, "r", encoding="utf-8") as f:
+    with open(file_name, encoding="utf-8") as f:
         content = f.read()
 
     # Remove any leftover version tokens from the path
@@ -429,7 +429,7 @@ def generate_function_code(
     async def {func_name}(self, **params):
         return await self.{request_function}("{method.lower()}", "{cleaned_endpoint}", signed={is_signed}, data=params{version_string})
         """
-        with open("./binance/client.py", "r", encoding="utf-8") as f:
+        with open("./binance/client.py", encoding="utf-8") as f:
             content = f.read()
         if f"def {func_name}(" in content:
             code_snippet += f"""
@@ -448,7 +448,7 @@ def write_function_to_endpoints_md(method, endpoint):
     function_name = convert_to_function_name(method, endpoint)
 
     # Check if the entry already exists
-    with open("Endpoints.md", "r", encoding="utf-8") as f:
+    with open("Endpoints.md", encoding="utf-8") as f:
         content = f.read()
         # Look for the exact method and endpoint
         if f"**{method.upper()} {endpoint}" in content:
