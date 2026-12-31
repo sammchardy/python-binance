@@ -8,6 +8,7 @@ import pytz
 
 from datetime import datetime, timezone
 
+from binance.enums import KLINE_INTERVAL_1MONTH
 from binance.exceptions import UnknownDateFormat
 
 
@@ -57,6 +58,13 @@ def interval_to_milliseconds(interval: str) -> Optional[int]:
         return int(interval[:-1]) * seconds_per_unit[interval[-1]] * 1000
     except (ValueError, KeyError):
         return None
+
+
+def _next_kline_start_time(kline: list, interval: str) -> int:
+    if interval == KLINE_INTERVAL_1MONTH:
+        # Months vary in length. The close time at index 6 is inclusive.
+        return kline[6] + 1
+    return kline[0] + interval_to_milliseconds(interval)
 
 
 def round_step_size(
