@@ -46,28 +46,28 @@ def setup_logging():
     logging.getLogger().addHandler(console_handler)
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture()
 def client():
     return Client(api_key, api_secret, {"proxies": proxies}, testnet=testnet)
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture()
 def liveClient():
     return Client(api_key, api_secret, {"proxies": proxies}, testnet=False)
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture()
 def futuresClient():
     return Client(futures_api_key, futures_api_secret, {"proxies": proxies}, demo=demo)
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture()
 def demoClient():
     """Demo trading client (spot + futures), see https://demo.binance.com"""
     return Client(futures_api_key, futures_api_secret, {"proxies": proxies}, demo=True)
 
 
-@pytest_asyncio.fixture(scope="function")
+@pytest_asyncio.fixture()
 async def demoClientAsync():
     client = AsyncClient(
         futures_api_key, futures_api_secret, https_proxy=proxy, demo=True
@@ -78,7 +78,7 @@ async def demoClientAsync():
         await client.close_connection()
 
 
-@pytest_asyncio.fixture(scope="function")
+@pytest_asyncio.fixture()
 async def clientAsync():
     client = AsyncClient(api_key, api_secret, https_proxy=proxy, testnet=testnet)
     try:
@@ -87,7 +87,7 @@ async def clientAsync():
         await client.close_connection()
 
 
-@pytest_asyncio.fixture(scope="function")
+@pytest_asyncio.fixture()
 async def futuresClientAsync():
     client = AsyncClient(
         futures_api_key, futures_api_secret, https_proxy=proxy, testnet=testnet
@@ -98,7 +98,7 @@ async def futuresClientAsync():
         await client.close_connection()
 
 
-@pytest_asyncio.fixture(scope="function")
+@pytest_asyncio.fixture()
 async def liveClientAsync():
     client = AsyncClient(api_key, api_secret, https_proxy=proxy, testnet=False)
     try:
@@ -107,14 +107,14 @@ async def liveClientAsync():
         await client.close_connection()
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture()
 def manager():
     return ThreadedWebsocketManager(
         api_key="test_key", api_secret="test_secret", https_proxy=proxy, testnet=True
     )
 
 
-@pytest.fixture(autouse=True, scope="function")
+@pytest.fixture(autouse=True)
 def event_loop():
     """Create new event loop for each test"""
     try:

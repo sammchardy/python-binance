@@ -278,7 +278,7 @@ class BaseClient:
         if not private_key:
             return
         if isinstance(private_key, Path):
-            with open(private_key, "r") as f:
+            with open(private_key, encoding="utf-8") as f:
                 private_key = f.read()
         if len(private_key) > 120:
             self._is_rsa = True
@@ -556,7 +556,7 @@ class BaseClient:
         if self._requests_params:
             kwargs.update(self._requests_params)
 
-        data = kwargs.get("data", None)
+        data = kwargs.get("data")
         if data and isinstance(data, dict):
             kwargs["data"] = data
             # find any requests params passed and apply them
