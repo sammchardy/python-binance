@@ -1,4 +1,7 @@
+import json
 import re
+from urllib.parse import parse_qs, urlencode
+
 import requests_mock
 import pytest
 from aioresponses import aioresponses
@@ -83,14 +86,38 @@ def test_swap_id():
         assert url_dict["newClientOrderId"].startswith("x-cvBPrNm9")
 
 
+def _batch_params(orders):
+    # Neither leading nor trailing parameters belong in the JSON array.
+    return {
+        "version": 1,
+        "batchOrders": orders,
+        "recvWindow": 5000,
+        "requests_params": {"timeout": 5},
+    }
+
+
+def _check_batch_body(body, orders):
+    if isinstance(body, list):
+        body = urlencode(body)
+    params = parse_qs(body, strict_parsing=True)
+    assert len(params["batchOrders"]) == 1
+    decoded = json.loads(params["batchOrders"][0])
+    assert decoded == orders
+    assert decoded[0]["newClientOrderId"].startswith("x-cvBPrNm9")
+    assert decoded[1]["newClientOrderId"] == "custom:42"
+    assert len(params["recvWindow"]) == 1
+    assert "requests_params" not in params
+    assert "version" not in params
+
+
 def test_swap_batch_id():
     with requests_mock.mock() as m:
         m.post("https://fapi.binance.com/fapi/v1/batchOrders", json={}, status_code=200)
         order = {"symbol": "LTCUSDT", "side": "BUY", "type": "MARKET", "quantity": 0.1}
-        orders = [order, order]
-        client.futures_place_batch_order(batchOrders=orders)
+        orders = [order, dict(order, newClientOrderId="custom:42")]
+        client.futures_place_batch_order(**_batch_params(orders))
         text = m.last_request.text
-        assert "x-cvBPrNm9" in text
+        _check_batch_body(text, orders)
 
 
 def test_coin_id():
@@ -117,10 +144,10 @@ def test_coin_batch_id():
             "type": "MARKET",
             "quantity": 0.1,
         }
-        orders = [order, order]
-        client.futures_coin_place_batch_order(batchOrders=orders)
+        orders = [order, dict(order, newClientOrderId="custom:42")]
+        client.futures_coin_place_batch_order(**_batch_params(orders))
         text = m.last_request.text
-        assert "x-cvBPrNm9" in text
+        _check_batch_body(text, orders)
 
 
 def test_papi_um_id():
@@ -350,7 +377,7 @@ async def test_swap_batch_id_async():
         clientAsync = AsyncClient(api_key="api_key", api_secret="api_secret")
 
         def handler(url, **kwargs):
-            assert "x-cvBPrNm9" in kwargs["data"]
+            _check_batch_body(kwargs["data"], orders)
 
         m.post(
             "https://fapi.binance.com/fapi/v1/batchOrders",
@@ -359,8 +386,8 @@ async def test_swap_batch_id_async():
             callback=handler,
         )
         order = {"symbol": "LTCUSDT", "side": "BUY", "type": "MARKET", "quantity": 0.1}
-        orders = [order, order]
-        await clientAsync.futures_place_batch_order(batchOrders=orders)
+        orders = [order, dict(order, newClientOrderId="custom:42")]
+        await clientAsync.futures_place_batch_order(**_batch_params(orders))
         await clientAsync.close_connection()
 
 
@@ -370,7 +397,7 @@ async def test_coin_batch_id_async():
         clientAsync = AsyncClient(api_key="api_key", api_secret="api_secret")
 
         def handler(url, **kwargs):
-            assert "x-cvBPrNm9" in kwargs["data"][0][1]
+            _check_batch_body(kwargs["data"], orders)
 
         m.post(
             "https://dapi.binance.com/dapi/v1/batchOrders",
@@ -384,6 +411,6 @@ async def test_coin_batch_id_async():
             "type": "MARKET",
             "quantity": 0.1,
         }
-        orders = [order, order]
-        await clientAsync.futures_coin_place_batch_order(batchOrders=orders)
+        orders = [order, dict(order, newClientOrderId="custom:42")]
+        await clientAsync.futures_coin_place_batch_order(**_batch_params(orders))
         await clientAsync.close_connection()
