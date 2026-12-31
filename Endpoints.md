@@ -1712,7 +1712,7 @@
 
 	- **GET /dapi/v1/continuousKlines**
     ```python
-    client.futures_coin_v1_get_continuous_klines(**params)
+    client.futures_coin_continous_klines(**params)
     ```
 
 	- **GET /fapi/v1/accountConfig**
@@ -2147,7 +2147,7 @@
 
 	- **GET /dapi/v1/klines**
     ```python
-    client.futures_coin_v1_get_klines(**params)
+    client.futures_coin_klines(**params)
     ```
 
 	- **GET /sapi/v2/localentity/withdraw/history**
@@ -2692,7 +2692,7 @@
 
 	- **GET /dapi/v1/markPriceKlines**
     ```python
-    client.futures_coin_v1_get_mark_price_klines(**params)
+    client.futures_coin_mark_price_klines(**params)
     ```
 
 	- **POST /sapi/v1/loan/customize/margin_call**
@@ -2722,7 +2722,7 @@
 
 	- **GET /dapi/v1/indexPriceKlines**
     ```python
-    client.futures_coin_v1_get_index_price_klines(**params)
+    client.futures_coin_index_price_klines(**params)
     ```
 
 	- **GET /sapi/v1/broker/subAccountApi/commission/coinFutures**
