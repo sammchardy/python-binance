@@ -18,6 +18,18 @@ from .conftest import proxy
 DAY = 24 * 60 * 60 * 1000
 
 
+def _get_algo_order(client, algo_id):
+    """A new order can take a second until it is readable"""
+    for _ in range(10):
+        try:
+            return client.futures_get_algo_order(algoId=algo_id)
+        except BinanceAPIException as e:
+            if e.code != -2013:
+                raise
+            time.sleep(0.5)
+    raise AssertionError(f"order {algo_id} can't be read")
+
+
 def _trailing_stop(price):
     return {
         "symbol": "BTCUSDT",
@@ -35,7 +47,7 @@ def test_trailing_stop_keeps_activation_price(demoClient, name):
     params = _trailing_stop(price)
     order = getattr(demoClient, name)(**params)
     try:
-        placed = demoClient.futures_get_algo_order(algoId=order["algoId"])
+        placed = _get_algo_order(demoClient, order["algoId"])
         assert float(placed["activatePrice"]) == float(params["activationPrice"])
     finally:
         demoClient.futures_cancel_algo_order(algoId=order["algoId"])
@@ -77,8 +89,6 @@ def test_decimal_in_ws_api_request(demoClient):
     [
         (HistoricalKlinesType.FUTURES_COIN, "BTCUSD_PERP"),
         (HistoricalKlinesType.FUTURES_COIN_MARK_PRICE, "BTCUSD_PERP"),
-        (HistoricalKlinesType.FUTURES_COIN_INDEX_PRICE, "BTCUSD"),
-        (HistoricalKlinesType.FUTURES_INDEX_PRICE, "BTCUSDT"),
     ],
 )
 def test_historical_klines_over_200_days(liveClient, klines_type, symbol):
@@ -87,6 +97,24 @@ def test_historical_klines_over_200_days(liveClient, klines_type, symbol):
     )
     opened = [kline[0] for kline in klines]
     assert opened == list(range(1672531200000, 1719705600000 + 1, DAY))
+
+
+@pytest.mark.parametrize(
+    "klines_type,symbol",
+    [
+        (HistoricalKlinesType.FUTURES_COIN_INDEX_PRICE, "BTCUSD"),
+        (HistoricalKlinesType.FUTURES_INDEX_PRICE, "BTCUSDT"),
+    ],
+)
+def test_historical_index_price_klines(liveClient, klines_type, symbol):
+    klines = liveClient.get_historical_klines(
+        symbol, "1d", datetime(2023, 1, 1), datetime(2024, 6, 30), klines_type=klines_type
+    )
+    opened = [kline[0] for kline in klines]
+    # some days are missing in the data of the futures testnet
+    assert len(opened) > 400
+    assert opened == sorted(set(opened))
+    assert opened[0] >= 1672531200000 and opened[-1] <= 1719705600000
 
 
 def test_coin_historical_klines_from_before_the_listing(liveClient):
