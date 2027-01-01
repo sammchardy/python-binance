@@ -35,7 +35,7 @@ Multiple socket connections can be made through either manager.
 Only one instance of each socket type will be created, i.e. only one BNBBTC Depth socket can be created
 and there can be both a BNBBTC Depth and a BNBBTC Trade socket open at once.
 
-Messages are received as dictionary objects relating to the message formats defined in the `Binance WebSocket API documentation <https://binance-docs.github.io/apidocs/spot/en/#websocket-market-streams>`_.
+Messages are received as dictionary objects relating to the message formats defined in the `Binance WebSocket API documentation <https://developers.binance.com/docs/binance-spot-api-docs/web-socket-streams>`_.
 
 Websockets are setup to reconnect with a maximum of 5 retries with an exponential backoff strategy.
 
@@ -283,7 +283,7 @@ These streams can include the depth, kline, ticker and trade streams but not the
 
 Symbols in socket name must be lowercase i.e bnbbtc@aggTrade, neobtc@ticker
 
-See the `Binance Websocket Streams API documentation <https://binance-docs.github.io/apidocs/spot/en/#websocket-market-streams>`_ for details on socket names.
+See the `Binance Websocket Streams API documentation <https://developers.binance.com/docs/binance-spot-api-docs/web-socket-streams>`_ for details on socket names.
 
 .. code:: python
 
@@ -386,6 +386,14 @@ There are separate sockets for Spot, Cross-margin and separate Isolated margin a
 .. code:: python
 
     bm.margin_socket()
+
+Binance is moving margin accounts to a new version of this stream. Migrated accounts are switched to it
+automatically. To use it on any account, and to receive the ``marginLevelChange`` and ``liabilityChange``
+events, pass ``use_v2=True``. It carries cross and isolated margin events on one connection.
+
+.. code:: python
+
+    bm.margin_socket(use_v2=True)
 
 
 `Isolated margin <binance.html#binance.websockets.BinanceSocketManager.isolated_margin_socket>`_

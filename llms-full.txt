@@ -1,6 +1,6 @@
 # python-binance — Full Method Reference
 
-> Auto-generated reference for all 885 public methods in python-binance.
+> Auto-generated reference for all 986 public methods in python-binance.
 > For a concise overview, see llms.txt.
 
 ## Table of Contents
@@ -9,9 +9,9 @@
 - [Futures Coin-M](#futures-coin-m) (72 methods)
 - [Futures USD-M](#futures-usd-m) (112 methods)
 - [Gift Card](#gift-card) (6 methods)
-- [Margin](#margin) (242 methods)
-- [Options](#options) (48 methods)
-- [Portfolio Margin](#portfolio-margin) (116 methods)
+- [Margin](#margin) (334 methods)
+- [Options](#options) (51 methods)
+- [Portfolio Margin](#portfolio-margin) (122 methods)
 - [Spot / General](#spot--general) (206 methods)
 - [WebSocket API](#websocket-api) (57 methods)
 - [WebSocket Futures](#websocket-futures) (24 methods)
@@ -19,7 +19,7 @@
 ## Convert
 
 - `client.convert_accept_quote(quoteId, recvWindow)` — Accept the offered quote by quote ID.
-- `client.convert_request_quote(fromAsset, toAsset, fromAmount, toAmount, recvWindow)` — Request a quote for the requested token pairs
+- `client.convert_request_quote(fromAsset, toAsset, fromAmount, toAmount, validTime, recvWindow)` — Request a quote for the requested token pairs
 
 ## Futures Coin-M
 
@@ -238,17 +238,27 @@
 - `client.margin_v1_delete_algo_spot_order(params)`
 - `client.margin_v1_delete_broker_sub_account_api(params)`
 - `client.margin_v1_delete_broker_sub_account_api_ip_restriction_ip_list(params)`
+- `client.margin_v1_delete_margin_api_key(apiName, symbol, recvWindow)` — Delete Special Key(Low-Latency Trading) (TRADE) DELETE /sapi/v1/margin/apiKey
 - `client.margin_v1_delete_portfolio_margin_call_level(params)`
 - `client.margin_v1_delete_sub_account_sub_account_api(params)`
 - `client.margin_v1_delete_sub_account_sub_account_api_ip_restriction_ip_list(params)`
 - `client.margin_v1_get_account_api_restrictions_ip_restriction(params)`
 - `client.margin_v1_get_account_info(params)`
+- `client.margin_v1_get_address_verify_list(recvWindow)` — Fetch address verification list (USER_DATA) GET /sapi/v1/addressVerify/list
+- `client.margin_v1_get_algo_futures_historical_orders(symbol, side, startTime, endTime, page, pageSize, recvWindow)` — Query Historical Futures Algo Orders (USER_DATA) GET /sapi/v1/algo/futures/historicalOrders
+- `client.margin_v1_get_algo_futures_open_orders(recvWindow)` — Query Current Futures Algo Open Orders (USER_DATA) GET /sapi/v1/algo/futures/openOrders
+- `client.margin_v1_get_algo_futures_sub_orders(algoId, page, pageSize, recvWindow)` — Query Futures Sub Orders (USER_DATA) GET /sapi/v1/algo/futures/subOrders
 - `client.margin_v1_get_algo_spot_historical_orders(params)`
 - `client.margin_v1_get_algo_spot_open_orders(params)`
 - `client.margin_v1_get_algo_spot_sub_orders(params)`
 - `client.margin_v1_get_asset_custody_transfer_history(params)`
 - `client.margin_v1_get_asset_ledger_transfer_cloud_mining_query_by_page(params)`
 - `client.margin_v1_get_asset_wallet_balance(params)`
+- `client.margin_v1_get_bfusd_account(recvWindow)` — Get BFUSD Account (USER_DATA) GET /sapi/v1/bfusd/account
+- `client.margin_v1_get_bfusd_history_rate_history(startTime, endTime, current, size, recvWindow)` — Get BFUSD Rate History (USER_DATA) GET /sapi/v1/bfusd/history/rateHistory
+- `client.margin_v1_get_bfusd_history_redemption_history(startTime, endTime, current, size, recvWindow)` — Get BFUSD Redemption History (USER_DATA) GET /sapi/v1/bfusd/history/redemptionHistory
+- `client.margin_v1_get_bfusd_history_rewards_history(startTime, endTime, current, size, recvWindow)` — Get BFUSD Rewards History (USER_DATA) GET /sapi/v1/bfusd/history/rewardsHistory
+- `client.margin_v1_get_bfusd_history_subscription_history(asset, startTime, endTime, current, size, recvWindow)` — Get BFUSD subscription history (USER_DATA) GET /sapi/v1/bfusd/history/subscriptionHistory
 - `client.margin_v1_get_bfusd_quota(params)`
 - `client.margin_v1_get_broker_rebate_futures_recent_record(params)`
 - `client.margin_v1_get_broker_rebate_historical_record(params)`
@@ -268,6 +278,8 @@
 - `client.margin_v1_get_broker_universal_transfer(params)`
 - `client.margin_v1_get_capital_contract_convertible_coins(params)`
 - `client.margin_v1_get_capital_deposit_address_list(params)`
+- `client.margin_v1_get_capital_withdraw_address_list()` — Fetch withdraw address list (USER_DATA) GET /sapi/v1/capital/withdraw/address/list
+- `client.margin_v1_get_capital_withdraw_quota()` — Fetch withdraw quota (USER_DATA) GET /sapi/v1/capital/withdraw/quota
 - `client.margin_v1_get_convert_asset_info(params)`
 - `client.margin_v1_get_convert_exchange_info(params)`
 - `client.margin_v1_get_convert_limit_query_open_orders(params)`
@@ -278,9 +290,14 @@
 - `client.margin_v1_get_dci_product_list(params)`
 - `client.margin_v1_get_dci_product_positions(params)`
 - `client.margin_v1_get_earn_arena_activities(params)`
+- `client.margin_v1_get_eth_staking_eth_history_rate_history(startTime, endTime, current, size, recvWindow)` — Get WBETH Rate History (USER_DATA) GET /sapi/v1/eth-staking/eth/history/rateHistory
 - `client.margin_v1_get_eth_staking_eth_history_redemption_history(params)`
 - `client.margin_v1_get_eth_staking_eth_history_staking_history(params)`
 - `client.margin_v1_get_eth_staking_eth_history_wbeth_rewards_history(params)`
+- `client.margin_v1_get_eth_staking_eth_quota(recvWindow)` — Get current ETH staking quota (USER_DATA) GET /sapi/v1/eth-staking/eth/quota
+- `client.margin_v1_get_eth_staking_wbeth_history_unwrap_history(startTime, endTime, current, size, recvWindow)` — Get WBETH unwrap history (USER_DATA) GET /sapi/v1/eth-staking/wbeth/history/unwrapHistory
+- `client.margin_v1_get_eth_staking_wbeth_history_wrap_history(startTime, endTime, current, size, recvWindow)` — Get WBETH wrap history (USER_DATA) GET /sapi/v1/eth-staking/wbeth/history/wrapHistory
+- `client.margin_v1_get_fiat_get_order_detail(orderNo, recvWindow)` — Get Order Detail (USER_DATA) GET /sapi/v1/fiat/get-order-detail
 - `client.margin_v1_get_lending_auto_invest_all_asset(params)`
 - `client.margin_v1_get_lending_auto_invest_history_list(params)`
 - `client.margin_v1_get_lending_auto_invest_index_info(params)`
@@ -301,13 +318,19 @@
 - `client.margin_v1_get_loan_ongoing_orders(params)`
 - `client.margin_v1_get_loan_repay_collateral_rate(params)`
 - `client.margin_v1_get_loan_repay_history(params)`
+- `client.margin_v1_get_loan_vip_accrued_interest(orderId, loanCoin, startTime, endTime, current, limit, recvWindow)` — Get VIP Loan Accrued Interest (USER_DATA) GET /sapi/v1/loan/vip/accruedInterest
 - `client.margin_v1_get_loan_vip_collateral_account(params)`
+- `client.margin_v1_get_loan_vip_collateral_data(collateralCoin, recvWindow)` — Get Collateral Asset Data (USER_DATA) GET /sapi/v1/loan/vip/collateral/data
+- `client.margin_v1_get_loan_vip_fixed_market(loanCoin, duration, current, size, recvWindow)` — Query VIP Loan Fixed Rate Market (USER_DATA) GET /sapi/v1/loan/vip/fixed/market
+- `client.margin_v1_get_loan_vip_interest_rate_history(coin, recvWindow, startTime, endTime, current, limit)` — Get VIP Loan Interest Rate History (USER_DATA) GET /sapi/v1/loan/vip/interestRateHistory
 - `client.margin_v1_get_loan_vip_loanable_data(params)`
 - `client.margin_v1_get_loan_vip_ongoing_orders(params)`
 - `client.margin_v1_get_loan_vip_repay_history(params)`
+- `client.margin_v1_get_loan_vip_request_data(current, limit, recvWindow)` — Query Application Status (USER_DATA) GET /sapi/v1/loan/vip/request/data
 - `client.margin_v1_get_loan_vip_request_interest_rate(params)`
 - `client.margin_v1_get_localentity_country_list(params)`
 - `client.margin_v1_get_localentity_deposit_history(params)`
+- `client.margin_v1_get_localentity_questionnaire_requirements(recvWindow)` — Check Questionnaire Requirements (for local entities that require travel rule) (supporting network) (USER_DATA) GET /...
 - `client.margin_v1_get_localentity_region_list(params)`
 - `client.margin_v1_get_localentity_vasp(params)`
 - `client.margin_v1_get_localentity_withdraw_history(params)`
@@ -321,13 +344,20 @@
 - `client.margin_v1_get_managed_subaccount_query_trans_log_for_investor(params)`
 - `client.margin_v1_get_managed_subaccount_query_trans_log_for_trade_parent(params)`
 - `client.margin_v1_get_margin_all_order_list(params)`
+- `client.margin_v1_get_margin_api_key(symbol, recvWindow)` — Query Special key(Low Latency Trading) (TRADE) GET /sapi/v1/margin/apiKey
+- `client.margin_v1_get_margin_api_key_list(symbol, recvWindow)` — Query Special key List(Low Latency Trading) (TRADE) GET /sapi/v1/margin/api-key-list
 - `client.margin_v1_get_margin_available_inventory(params)`
 - `client.margin_v1_get_margin_delist_schedule(params)`
 - `client.margin_v1_get_margin_leverage_bracket(params)`
+- `client.margin_v1_get_margin_limit_price_pairs()` — Get Limit Price Pairs (MARKET_DATA) GET /sapi/v1/margin/limit-price-pairs
 - `client.margin_v1_get_margin_liquidation_loan(params)`
 - `client.margin_v1_get_margin_liquidation_loan_repay_history(params)`
+- `client.margin_v1_get_margin_list_schedule(recvWindow)` — Get list Schedule (MARKET_DATA) GET /sapi/v1/margin/list-schedule
+- `client.margin_v1_get_margin_my_prevented_matches(symbol, preventedMatchId, orderId, fromPreventedMatchId, isIsolated, recvWindow)` — Query Prevented Matches (USER_DATA) GET /sapi/v1/margin/myPreventedMatches
 - `client.margin_v1_get_margin_oto_open_order_list(params)`
 - `client.margin_v1_get_margin_rate_limit_order(params)`
+- `client.margin_v1_get_margin_restricted_asset()` — Get Margin Restricted Assets (MARKET_DATA) GET /sapi/v1/margin/restricted-asset
+- `client.margin_v1_get_margin_risk_based_liquidation_ratio()` — Get Margin Asset Risk-Based Liquidation Ratio (MARKET_DATA) GET /sapi/v1/margin/risk-based-liquidation-ratio
 - `client.margin_v1_get_margin_trade_coeff(params)`
 - `client.margin_v1_get_mining_hash_transfer_config_details_list(params)`
 - `client.margin_v1_get_mining_hash_transfer_profit_details(params)`
@@ -340,13 +370,47 @@
 - `client.margin_v1_get_mining_statistics_user_status(params)`
 - `client.margin_v1_get_mining_worker_detail(params)`
 - `client.margin_v1_get_mining_worker_list(params)`
+- `client.margin_v1_get_onchain_yields_account(recvWindow)` — On-chain Yields Account (USER_DATA) GET /sapi/v1/onchain-yields/account
+- `client.margin_v1_get_onchain_yields_locked_history_redemption_record(positionId, redeemId, asset, startTime, endTime, current, size, recvWindow)` — Get On-chain Yields Locked Redemption Record (USER_DATA) GET /sapi/v1/onchain-yields/locked/history/redemptionRecord
+- `client.margin_v1_get_onchain_yields_locked_history_rewards_record(positionId, asset, startTime, endTime, current, size, recvWindow)` — Get On-chain Yields Locked Rewards History (USER_DATA) GET /sapi/v1/onchain-yields/locked/history/rewardsRecord
+- `client.margin_v1_get_onchain_yields_locked_history_subscription_record(purchaseId, clientId, asset, startTime, endTime, current, size, recvWindow)` — Get On-chain Yields Locked Subscription Record (USER_DATA) GET /sapi/v1/onchain-yields/locked/history/subscriptionRecord
+- `client.margin_v1_get_onchain_yields_locked_list(asset, current, size, recvWindow)` — Get On-chain Yields Locked Product List (USER_DATA) GET /sapi/v1/onchain-yields/locked/list
+- `client.margin_v1_get_onchain_yields_locked_personal_left_quota(projectId, recvWindow)` — Get On-chain Yields Locked Personal Left Quota (USER_DATA) GET /sapi/v1/onchain-yields/locked/personalLeftQuota
+- `client.margin_v1_get_onchain_yields_locked_position(asset, positionId, projectId, current, size, recvWindow)` — Get On-chain Yields Locked Product Position (USER_DATA) GET /sapi/v1/onchain-yields/locked/position
+- `client.margin_v1_get_onchain_yields_locked_subscription_preview(projectId, amount, autoSubscribe, recvWindow)` — Get On-chain Yields Locked Subscription Preview (USER_DATA) GET /sapi/v1/onchain-yields/locked/subscriptionPreview
+- `client.margin_v1_get_portfolio_account(recvWindow)` — Get Portfolio Margin Pro Account Info (USER_DATA) GET /sapi/v1/portfolio/account
+- `client.margin_v1_get_portfolio_asset_index_price(asset)` — Query Portfolio Margin Asset Index Price (MARKET_DATA) GET /sapi/v1/portfolio/asset-index-price
 - `client.margin_v1_get_portfolio_balance(params)`
 - `client.margin_v1_get_portfolio_delta_mode(params)`
+- `client.margin_v1_get_portfolio_earn_asset_balance(asset, transferType, recvWindow)` — Get Transferable Earn Asset Balance for Portfolio Margin (USER_DATA) GET /sapi/v1/portfolio/earn-asset-balance
+- `client.margin_v1_get_portfolio_interest_history(asset, startTime, endTime, size, recvWindow)` — Query Portfolio Margin Pro Negative Balance Interest History (USER_DATA) GET /sapi/v1/portfolio/interest-history
+- `client.margin_v1_get_portfolio_margin_asset_leverage()` — Get Portfolio Margin Asset Leverage (USER_DATA) GET /sapi/v1/portfolio/margin-asset-leverage
 - `client.margin_v1_get_portfolio_margin_call_level(params)`
+- `client.margin_v1_get_portfolio_pm_loan(recvWindow)` — Query Portfolio Margin Pro Bankruptcy Loan Amount (USER_DATA) GET /sapi/v1/portfolio/pmLoan
+- `client.margin_v1_get_portfolio_pmloan_history(startTime, endTime, size, current, recvWindow)` — Query Portfolio Margin Pro Bankruptcy Loan Repay History (USER_DATA) GET /sapi/v1/portfolio/pmloan-history
+- `client.margin_v1_get_portfolio_repay_futures_switch(recvWindow)` — Get Auto-repay-futures Status (USER_DATA) GET /sapi/v1/portfolio/repay-futures-switch
+- `client.margin_v1_get_rebate_tax_query(startTime, endTime, page, recvWindow)` — Get Spot Rebate History Records (USER_DATA) GET /sapi/v1/rebate/taxQuery
+- `client.margin_v1_get_rwusd_account(recvWindow)` — Get RWUSD Account (USER_DATA) GET /sapi/v1/rwusd/account
+- `client.margin_v1_get_rwusd_history_rate_history(startTime, endTime, current, size, recvWindow)` — Get RWUSD Rate History (USER_DATA) GET /sapi/v1/rwusd/history/rateHistory
+- `client.margin_v1_get_rwusd_history_redemption_history(startTime, endTime, current, size, recvWindow)` — Get RWUSD Redemption History (USER_DATA) GET /sapi/v1/rwusd/history/redemptionHistory
+- `client.margin_v1_get_rwusd_history_rewards_history(startTime, endTime, current, size, recvWindow)` — Get RWUSD Rewards History (USER_DATA) GET /sapi/v1/rwusd/history/rewardsHistory
+- `client.margin_v1_get_rwusd_history_subscription_history(asset, startTime, endTime, current, size, recvWindow)` — Get RWUSD subscription history (USER_DATA) GET /sapi/v1/rwusd/history/subscriptionHistory
+- `client.margin_v1_get_rwusd_quota(recvWindow)` — Get RWUSD Quota Details (USER_DATA) GET /sapi/v1/rwusd/quota
+- `client.margin_v1_get_simple_earn_flexible_history_collateral_record(productId, startTime, endTime, current, size, recvWindow)` — Get Collateral Record (USER_DATA) GET /sapi/v1/simple-earn/flexible/history/collateralRecord
+- `client.margin_v1_get_simple_earn_flexible_history_rate_history(productId, aprPeriod, startTime, endTime, current, size, recvWindow)` — Get Rate History (USER_DATA) GET /sapi/v1/simple-earn/flexible/history/rateHistory
 - `client.margin_v1_get_simple_earn_flexible_history_redemption_record(params)`
+- `client.margin_v1_get_simple_earn_flexible_history_rewards_record(productId, asset, startTime, endTime, type, current, size, recvWindow)` — Get Flexible Rewards History (USER_DATA) GET /sapi/v1/simple-earn/flexible/history/rewardsRecord
 - `client.margin_v1_get_simple_earn_flexible_history_subscription_record(params)`
+- `client.margin_v1_get_simple_earn_flexible_personal_left_quota(productId, recvWindow)` — Get Flexible Personal Left Quota (USER_DATA) GET /sapi/v1/simple-earn/flexible/personalLeftQuota
+- `client.margin_v1_get_simple_earn_flexible_subscription_preview(productId, amount, recvWindow)` — Get Flexible Subscription Preview (USER_DATA) GET /sapi/v1/simple-earn/flexible/subscriptionPreview
 - `client.margin_v1_get_simple_earn_locked_history_redemption_record(params)`
+- `client.margin_v1_get_simple_earn_locked_history_rewards_record(positionId, asset, startTime, endTime, current, size, recvWindow)` — Get Locked Rewards History (USER_DATA) GET /sapi/v1/simple-earn/locked/history/rewardsRecord
 - `client.margin_v1_get_simple_earn_locked_history_subscription_record(params)`
+- `client.margin_v1_get_simple_earn_locked_personal_left_quota(projectId, recvWindow)` — Get Locked Personal Left Quota (USER_DATA) GET /sapi/v1/simple-earn/locked/personalLeftQuota
+- `client.margin_v1_get_simple_earn_locked_subscription_preview(projectId, amount, autoSubscribe, recvWindow)` — Get Locked Subscription Preview (USER_DATA) GET /sapi/v1/simple-earn/locked/subscriptionPreview
+- `client.margin_v1_get_soft_staking_history_rewards_record(asset, startTime, endTime, current, size, recvWindow)` — Get Soft Staking Rewards History (USER_DATA) GET /sapi/v1/soft-staking/history/rewardsRecord
+- `client.margin_v1_get_soft_staking_list(asset, current, size, recvWindow)` — Get Soft Staking Product List (USER_DATA) GET /sapi/v1/soft-staking/list
+- `client.margin_v1_get_soft_staking_set(softStaking, recvWindow)` — Set Soft Staking (USER_DATA) GET /sapi/v1/soft-staking/set
 - `client.margin_v1_get_sol_staking_account(params)`
 - `client.margin_v1_get_sol_staking_sol_history_bnsol_rewards_history(params)`
 - `client.margin_v1_get_sol_staking_sol_history_boost_rewards_history(params)`
@@ -357,6 +421,7 @@
 - `client.margin_v1_get_sol_staking_sol_quota(params)`
 - `client.margin_v1_get_spot_asset_tags(params)`
 - `client.margin_v1_get_spot_delist_schedule(params)`
+- `client.margin_v1_get_spot_open_symbol_list()` — Get Open Symbol List (MARKET_DATA) GET /sapi/v1/spot/open-symbol-list
 - `client.margin_v1_get_staking_staking_record(params)`
 - `client.margin_v1_get_sub_account_futures_move_position(params)`
 - `client.margin_v1_get_sub_account_sub_account_api(params)`
@@ -373,6 +438,8 @@
 - `client.margin_v1_post_asset_convert_transfer(params)`
 - `client.margin_v1_post_asset_convert_transfer_query_by_page(params)`
 - `client.margin_v1_post_asset_dust_convert_query_convertible_assets(params)`
+- `client.margin_v1_post_bfusd_redeem(amount, type, recvWindow)` — Redeem BFUSD (TRADE) POST /sapi/v1/bfusd/redeem
+- `client.margin_v1_post_bfusd_subscribe(asset, amount, recvWindow)` — Subscribe BFUSD (TRADE) POST /sapi/v1/bfusd/subscribe
 - `client.margin_v1_post_broker_sub_account(params)`
 - `client.margin_v1_post_broker_sub_account_api(params)`
 - `client.margin_v1_post_broker_sub_account_api_commission(params)`
@@ -391,6 +458,7 @@
 - `client.margin_v1_post_broker_universal_transfer(params)`
 - `client.margin_v1_post_capital_contract_convertible_coins(params)`
 - `client.margin_v1_post_capital_deposit_credit_apply(params)`
+- `client.margin_v1_post_capital_withdraw_cancel(id, recvWindow)` — Cancel Withdraw (USER_DATA) POST /sapi/v1/capital/withdraw/cancel
 - `client.margin_v1_post_convert_limit_cancel_order(params)`
 - `client.margin_v1_post_convert_limit_place_order(params)`
 - `client.margin_v1_post_dci_product_auto_compound_edit_status(params)`
@@ -411,23 +479,39 @@
 - `client.margin_v1_post_loan_flexible_repay_history(params)`
 - `client.margin_v1_post_loan_repay(params)`
 - `client.margin_v1_post_loan_vip_borrow(params)`
+- `client.margin_v1_post_loan_vip_fixed_borrow(supplyRequest, borrowCoin, loanTerm, borrowUid, collateralCoin, collateralAccountId, autoRepay, recvWindow)` — VIP Loan Fixed Rate Borrow (TRADE) POST /sapi/v1/loan/vip/fixed/borrow
 - `client.margin_v1_post_loan_vip_renew(params)`
 - `client.margin_v1_post_loan_vip_repay(params)`
+- `client.margin_v1_post_localentity_broker_withdraw_apply(address, coin, amount, withdrawOrderId, questionnaire, originatorPii, addressTag, network, addressName, transactionFeeFlag, walletType)` — Broker Withdraw (for brokers of local entities that require travel rule) (USER_DATA) POST /sapi/v1/localentity/broker...
 - `client.margin_v1_post_localentity_withdraw_apply(params)`
 - `client.margin_v1_post_managed_subaccount_deposit(params)`
 - `client.margin_v1_post_managed_subaccount_withdraw(params)`
+- `client.margin_v1_post_margin_api_key(apiName, symbol, ip, publicKey, permissionMode, recvWindow)` — Create Special Key(Low-Latency Trading) (TRADE) POST /sapi/v1/margin/apiKey
 - `client.margin_v1_post_margin_exit_special_key_mode(params)`
 - `client.margin_v1_post_margin_liquidation_loan_repay(params)`
 - `client.margin_v1_post_margin_order_oto(params)`
 - `client.margin_v1_post_margin_order_otoco(params)`
 - `client.margin_v1_post_mining_hash_transfer_config(params)`
 - `client.margin_v1_post_mining_hash_transfer_config_cancel(params)`
+- `client.margin_v1_post_onchain_yields_locked_redeem(positionId, channelId, recvWindow)` — Redeem On-chain Yields Locked Product (TRADE) POST /sapi/v1/onchain-yields/locked/redeem
+- `client.margin_v1_post_onchain_yields_locked_set_auto_subscribe(positionId, autoSubscribe, recvWindow)` — Set On-chain Yields Locked Auto Subscribe (USER_DATA) POST /sapi/v1/onchain-yields/locked/setAutoSubscribe
+- `client.margin_v1_post_onchain_yields_locked_set_redeem_option(positionId, redeemTo, recvWindow)` — Set On-chain Yields Locked Product Redeem Option (USER_DATA) POST /sapi/v1/onchain-yields/locked/setRedeemOption
+- `client.margin_v1_post_onchain_yields_locked_subscribe(projectId, amount, autoSubscribe, sourceAccount, redeemTo, channelId, clientId, recvWindow)` — Subscribe On-chain Yields Locked Product (TRADE) POST /sapi/v1/onchain-yields/locked/subscribe
 - `client.margin_v1_post_portfolio_asset_collection(params)`
+- `client.margin_v1_post_portfolio_auto_collection(recvWindow)` — Fund Auto-collection (USER_DATA) POST /sapi/v1/portfolio/auto-collection
+- `client.margin_v1_post_portfolio_bnb_transfer(amount, transferSide, recvWindow)` — BNB transfer (USER_DATA) POST /sapi/v1/portfolio/bnb-transfer
 - `client.margin_v1_post_portfolio_delta_mode(params)`
+- `client.margin_v1_post_portfolio_earn_asset_transfer(asset, transferType, amount, recvWindow)` — Transfer LDUSDT/RWUSD for Portfolio Margin (TRADE) POST /sapi/v1/portfolio/earn-asset-transfer
 - `client.margin_v1_post_portfolio_margin_call_level(params)`
 - `client.margin_v1_post_portfolio_mint(params)`
 - `client.margin_v1_post_portfolio_redeem(params)`
+- `client.margin_v1_post_portfolio_repay(recvWindow)` — Portfolio Margin Pro Bankruptcy Loan Repay (TRADE) POST /sapi/v1/portfolio/repay
+- `client.margin_v1_post_portfolio_repay_futures_negative_balance(recvWindow)` — Repay futures Negative Balance (USER_DATA) POST /sapi/v1/portfolio/repay-futures-negative-balance
 - `client.margin_v1_post_portfolio_repay_futures_switch(params)`
+- `client.margin_v1_post_rwusd_redeem(amount, type, recvWindow)` — Redeem RWUSD (TRADE) POST /sapi/v1/rwusd/redeem
+- `client.margin_v1_post_rwusd_subscribe(asset, amount, recvWindow)` — Subscribe RWUSD (TRADE) POST /sapi/v1/rwusd/subscribe
+- `client.margin_v1_post_simple_earn_flexible_set_auto_subscribe(productId, autoSubscribe, recvWindow)` — Set Flexible Auto Subscribe (USER_DATA) POST /sapi/v1/simple-earn/flexible/setAutoSubscribe
+- `client.margin_v1_post_simple_earn_locked_set_auto_subscribe(positionId, autoSubscribe, recvWindow)` — Set Locked Auto Subscribe (USER_DATA) POST /sapi/v1/simple-earn/locked/setAutoSubscribe
 - `client.margin_v1_post_simple_earn_locked_set_redeem_option(params)`
 - `client.margin_v1_post_sol_staking_sol_claim(params)`
 - `client.margin_v1_post_sol_staking_sol_redeem(params)`
@@ -440,20 +524,27 @@
 - `client.margin_v1_post_sub_account_sub_account_api_ip_restriction_ip_list(params)`
 - `client.margin_v1_post_sub_account_sub_account_api_permission(params)`
 - `client.margin_v1_post_sub_account_virtual_sub_account(params)`
+- `client.margin_v1_put_localentity_broker_deposit_provide_info(subAccountId, depositId, questionnaire, beneficiaryPii, network, coin, amount, address, addressTag)` — Submit Deposit Questionnaire Broker (For local entities that require travel rule) (supporting network) (USER_DATA) PU...
 - `client.margin_v1_put_localentity_deposit_provide_info(params)`
+- `client.margin_v1_put_margin_api_key_ip(ip, symbol, recvWindow)` — Edit ip for Special Key(Low-Latency Trading) (TRADE) PUT /sapi/v1/margin/apiKey/ip
 - `client.margin_v2_delete_margin_listen_key(params)`
 - `client.margin_v2_get_broker_sub_account_futures_summary(params)`
 - `client.margin_v2_get_eth_staking_account(params)`
 - `client.margin_v2_get_loan_flexible_borrow_history(params)`
 - `client.margin_v2_get_loan_flexible_collateral_data(params)`
+- `client.margin_v2_get_loan_flexible_liquidation_history(loanCoin, collateralCoin, startTime, endTime, current, limit, recvWindow)` — Get Flexible Loan Liquidation History (USER_DATA) GET /sapi/v2/loan/flexible/liquidation/history
 - `client.margin_v2_get_loan_flexible_loanable_data(params)`
 - `client.margin_v2_get_loan_flexible_ltv_adjustment_history(params)`
 - `client.margin_v2_get_loan_flexible_ongoing_orders(params)`
 - `client.margin_v2_get_loan_flexible_repay_history(params)`
 - `client.margin_v2_get_loan_flexible_repay_rate(params)`
+- `client.margin_v2_get_loan_interest_rate_history(coin, recvWindow, startTime, endTime, current, limit)` — Get Flexible Loan Interest Rate History (USER_DATA) GET /sapi/v2/loan/interestRateHistory
+- `client.margin_v2_get_localentity_deposit_history(depositId, txId, network, coin, retrieveQuestionnaire, startTime, endTime, offset, limit)` — Deposit History V2 (for local entities that required travel rule) (supporting network) (USER_DATA) GET /sapi/v2/local...
 - `client.margin_v2_get_localentity_withdraw_history(params)`
+- `client.margin_v2_get_margin_capital_flow(asset, symbol, type, startTime, endTime, fromId, limit, recvWindow)` — Query Cross Isolated Margin Capital Flow V2 (USER_DATA) GET /sapi/v2/margin/capital-flow
 - `client.margin_v2_get_portfolio_account(params)`
 - `client.margin_v2_get_portfolio_collateral_rate(params)`
+- `client.margin_v2_get_portfolio_retail_collateral_rate()` — Get Portfolio Margin Tiered Collateral Rates (MARKET_DATA) GET /sapi/v2/portfolio/retail/collateralRate
 - `client.margin_v2_post_broker_sub_account_api_ip_restriction(params)`
 - `client.margin_v2_post_eth_staking_eth_stake(params)`
 - `client.margin_v2_post_loan_flexible_adjust_ltv(params)`
@@ -462,6 +553,7 @@
 - `client.margin_v2_post_margin_listen_key(params)`
 - `client.margin_v2_post_sub_account_sub_account_api(params)`
 - `client.margin_v2_post_sub_account_sub_account_api_ip_restriction(params)`
+- `client.margin_v2_put_localentity_deposit_provide_info(depositId, questionnaire)` — Submit Deposit Questionnaire V2 (For local entities that require travel rule) (supporting network) (USER_DATA) PUT /s...
 - `client.margin_v2_put_margin_listen_key(params)`
 - `client.margin_v3_get_broker_sub_account_futures_summary(params)`
 
@@ -505,6 +597,7 @@
 - `client.options_time()` — Get server time
 - `client.options_user_trades(symbol, fromId, startTime, endTime, limit, recvWindow)` — Option Trade List (USER_DATA)
 - `client.options_v1_delete_all_open_orders_by_underlying(params)`
+- `client.options_v1_delete_listen_key()` — Close User Data Stream (USER_STREAM) DELETE /eapi/v1/listenKey
 - `client.options_v1_get_block_trades(params)`
 - `client.options_v1_get_commission(params)`
 - `client.options_v1_get_countdown_cancel_all(params)`
@@ -514,7 +607,9 @@
 - `client.options_v1_get_margin_account(params)`
 - `client.options_v1_post_countdown_cancel_all(params)`
 - `client.options_v1_post_countdown_cancel_all_heart_beat(params)`
+- `client.options_v1_post_listen_key()` — Start User Data Stream (USER_STREAM) POST /eapi/v1/listenKey
 - `client.options_v1_post_stock_contract(params)`
+- `client.options_v1_put_listen_key()` — Keepalive User Data Stream (USER_STREAM) PUT /eapi/v1/listenKey
 
 ## Portfolio Margin
 
@@ -620,8 +715,13 @@
 - `client.papi_stream_close(listenKey)` — Close out a user data stream.
 - `client.papi_stream_get_listen_key()` — Start a new user data stream for Portfolio Margin account.
 - `client.papi_stream_keepalive(listenKey)` — Keepalive a user data stream to prevent a time out.
+- `client.papi_v1_delete_cm_algo_all_open_orders(symbol, recvWindow)` — Cancel All CM Algo Open Orders (TRADE) DELETE /papi/v1/cm/algo/allOpenOrders
+- `client.papi_v1_delete_cm_algo_order(algoId, clientAlgoId, recvWindow)` — Cancel CM Algo Order (TRADE) DELETE /papi/v1/cm/algo/order
 - `client.papi_v1_delete_um_algo_all_open_orders(params)`
 - `client.papi_v1_delete_um_algo_order(params)`
+- `client.papi_v1_get_cm_algo_algo_order(algoId, clientAlgoId, recvWindow)` — Query Current CM Open Algo Order (USER_DATA) GET /papi/v1/cm/algo/algoOrder
+- `client.papi_v1_get_cm_algo_all_algo_orders(symbol, algoId, startTime, endTime, limit, recvWindow)` — Query CM Algo Order History (USER_DATA) GET /papi/v1/cm/algo/allAlgoOrders
+- `client.papi_v1_get_cm_algo_open_algo_orders(algoType, symbol, algoId, recvWindow)` — Query All Current CM Open Algo Orders (USER_DATA) GET /papi/v1/cm/algo/openAlgoOrders
 - `client.papi_v1_get_cm_income_asyn(params)`
 - `client.papi_v1_get_cm_income_asyn_id(params)`
 - `client.papi_v1_get_cm_order_asyn(params)`
@@ -631,6 +731,7 @@
 - `client.papi_v1_get_um_algo_algo_order(params)`
 - `client.papi_v1_get_um_algo_all_algo_orders(params)`
 - `client.papi_v1_get_um_algo_open_algo_orders(params)`
+- `client.papi_v1_post_cm_algo_order(algoType, symbol, side, type, positionSide, timeInForce, quantity, price, triggerPrice, workingType, priceMatch, closePosition, priceProtect, reduceOnly, activatePrice, callbackRate, clientAlgoId, newOrderRespType, selfTradePreventionMode, recvWindow)` — New CM Algo Order (TRADE) POST /papi/v1/cm/algo/order
 - `client.papi_v1_post_ping(params)`
 - `client.papi_v1_post_um_algo_order(params)`
 - `client.papi_v1_post_um_stock_contract(params)`
@@ -708,7 +809,7 @@
 - `client.get_margin_all_assets()` — Get All Margin Assets (MARKET_DATA) .. code:: python margin_assets = client.get_margin_all_assets()
 - `client.get_margin_all_pairs()` — Get All Cross Margin Pairs (MARKET_DATA) .. code:: python margin_pairs = client.get_margin_all_pairs()
 - `client.get_margin_asset(asset)` — Query cross-margin asset
-- `client.get_margin_capital_flow(asset, symbol, type, startTime, endTime, formId, limit)` — Get cross or isolated margin capital flow
+- `client.get_margin_capital_flow(asset, symbol, type, startTime, endTime, formId, limit)` — Get cross or isolated margin capital flow Deprecated by Binance on 2026-12-03, use margin_v2_get_margin_capital_flow(...
 - `client.get_margin_delist_schedule(recvWindow)` — Get tokens or symbols delist schedule for cross margin and isolated margin
 - `client.get_margin_dust_assets()` — Get margin assets that can be converted into BNB.
 - `client.get_margin_dustlog(startTime, endTime)` — Query the historical information of user's margin account small-value asset conversion BNB.

@@ -62,7 +62,7 @@ Order Validation
 
 Binance has a number of rules around symbol pair orders with validation on minimum price, quantity and total order value.
 
-Read more about their specifics in the `Filters <https://binance-docs.github.io/apidocs/spot/en/#filters>`_
+Read more about their specifics in the `Filters <https://developers.binance.com/docs/binance-spot-api-docs/filters>`_
 section of the official API.
 
 It can be helpful to format the output using the following snippet
@@ -147,13 +147,6 @@ Account
 
     info = client.get_margin_account()
 
-`Create isolated margin account <binance.html#binance.client.Client.create_isolated_margin_account>`_
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-.. code:: python
-
-    account = client.create_isolated_margin_account(base='BTC', quote='ETH')
-
 `Get isolated margin account info <binance.html#binance.client.Client.get_isolated_margin_account>`_
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -175,21 +168,21 @@ Account
 
     transaction = client.transfer_margin_to_spot(asset='BTC', amount='1.1')
 
-`Transfer spot to isolated margin account <binance.html#binance.client.Client.transfer_spot_to_isolated_margin>`_
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Transfer between spot and isolated margin account
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Binance removed the direct transfer endpoint, so move the funds through the cross-margin account.
 
 .. code:: python
 
-    transaction = client.transfer_spot_to_isolated_margin(asset='BTC', 
-                                                            symbol='ETHBTC', amount='1.1')
+    client.transfer_spot_to_margin(asset='BTC', amount='1.1')
+    client.make_universal_transfer(
+        type='MARGIN_ISOLATEDMARGIN', asset='BTC', amount='1.1', toSymbol='ETHBTC')
 
-`Transfer isolated margin account to spot <binance.html#binance.client.Client.transfer_isolated_margin_to_spot>`_
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-.. code:: python
-
-    transaction = client.transfer_isolated_margin_to_spot(asset='BTC', 
-                                                            symbol='ETHBTC', amount='1.1')
+    # and back
+    client.make_universal_transfer(
+        type='ISOLATEDMARGIN_MARGIN', asset='BTC', amount='1.1', fromSymbol='ETHBTC')
+    client.transfer_margin_to_spot(asset='BTC', amount='1.1')
 
 `Get max transfer amount <binance.html#binance.client.Client.get_max_margin_transfer>`_
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
