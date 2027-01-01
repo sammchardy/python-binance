@@ -12,6 +12,7 @@ from .helpers import (
     convert_list_to_json_array,
     interval_to_milliseconds,
     convert_ts_str,
+    json_loads,
 )
 from .exceptions import (
     BinanceAPIException,
@@ -119,11 +120,11 @@ class Client(BaseClient):
         if not (200 <= response.status_code < 300):
             raise BinanceAPIException(response, response.status_code, response.text)
 
-        if response.text == "":
+        if not response.content:
             return {}
 
         try:
-            return response.json()
+            return json_loads(response.content)
         except ValueError:
             raise BinanceRequestException("Invalid Response: %s" % response.text)
 

@@ -1,5 +1,15 @@
 Changelog
 
+Unreleased
+^^^^^^^^^^
+
+**Improved**
+
+- perf: websocket and depth cache messages are no longer converted to text for debug logging when debug logging is off
+- perf: REST responses are parsed with ``orjson`` when it is installed, as websocket messages already were
+- perf: ``DepthCacheManager`` applies the order book snapshot once instead of twice
+- perf: websocket ``recv`` returns immediately when a message is already queued
+
 v1.0.38 - 2026-12-09
 ^^^^^^^^^^^^^^^^^^^^
 

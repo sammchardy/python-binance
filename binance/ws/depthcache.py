@@ -193,7 +193,7 @@ class BaseDepthCacheManager:
         while not dc:
             try:
                 res = await asyncio.wait_for(self._socket.recv(), timeout=self.TIMEOUT)
-                self._log.debug(f"Received message: {res}")
+                self._log.debug("Received message: %s", res)
             except Exception as e:
                 self._log.warning(f"Exception recieving message: {e.__class__.__name__} (e) ")
             else:
@@ -230,7 +230,7 @@ class BaseDepthCacheManager:
         :return:
 
         """
-        self._log.debug(f"Received depth event: {msg}")
+        self._log.debug("Received depth event: %s", msg)
 
         if not msg:
             return None
@@ -342,11 +342,6 @@ class DepthCacheManager(BaseDepthCacheManager):
 
         # process bid and asks from the order book
         self._apply_orders(res)
-        assert self._depth_cache
-        for bid in res["bids"]:
-            self._depth_cache.add_bid(bid)
-        for ask in res["asks"]:
-            self._depth_cache.add_ask(ask)
 
         # set first update id
         self._last_update_id = res["lastUpdateId"]

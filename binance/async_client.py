@@ -18,6 +18,7 @@ from binance.helpers import (
     convert_ts_str,
     get_loop,
     interval_to_milliseconds,
+    json_loads,
 )
 from .base_client import BaseClient
 from .client import Client
@@ -206,12 +207,11 @@ class AsyncClient(BaseClient):
         if not str(response.status).startswith("2"):
             raise BinanceAPIException(response, response.status, await response.text())
         
-        text = await response.text()
-        if text == "":
+        if not await response.read():
             return {}
 
         try:
-            return await response.json()
+            return await response.json(loads=json_loads)
         except ValueError:
             txt = await response.text()
             raise BinanceRequestException(f"Invalid Response: {txt}")
