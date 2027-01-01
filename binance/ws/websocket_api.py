@@ -1,4 +1,4 @@
-from typing import Dict, Optional
+from typing import Awaitable, Callable, Dict, List, Optional
 import asyncio
 
 from websockets import WebSocketClientProtocol  # type: ignore
@@ -22,6 +22,9 @@ class WebsocketAPI(ReconnectingWebsocket):
         self._connection_lock: Optional[asyncio.Lock] = None
         # Subscription queues for routing user data stream events
         self._subscription_queues: Dict[str, asyncio.Queue] = {}
+        # Called after a reconnect, as subscriptions end with their connection
+        self._reconnect_callbacks: List[Callable[[], Awaitable[None]]] = []
+        self._reconnect_task: Optional[asyncio.Task] = None
         super().__init__(
             url=url, prefix="", path="", is_binary=False, https_proxy=https_proxy
         )
@@ -35,6 +38,38 @@ class WebsocketAPI(ReconnectingWebsocket):
     def unregister_subscription_queue(self, subscription_id: str) -> None:
         """Unregister a subscription queue."""
         self._subscription_queues.pop(subscription_id, None)
+
+    def add_reconnect_callback(self, callback: Callable[[], Awaitable[None]]) -> None:
+        """Register a coroutine function to run every time the connection is re-established."""
+        if callback not in self._reconnect_callbacks:
+            self._reconnect_callbacks.append(callback)
+
+    def remove_reconnect_callback(
+        self, callback: Callable[[], Awaitable[None]]
+    ) -> None:
+        if callback in self._reconnect_callbacks:
+            self._reconnect_callbacks.remove(callback)
+
+    async def _after_connect(self):
+        self._cancel_reconnect_task()
+        if self._reconnect_callbacks:
+            # The callbacks send requests, and the read loop that receives the
+            # responses only continues once this method returns.
+            self._reconnect_task = asyncio.create_task(self._run_reconnect_callbacks())
+
+    async def _run_reconnect_callbacks(self):
+        results = await asyncio.gather(
+            *(callback() for callback in self._reconnect_callbacks),
+            return_exceptions=True,
+        )
+        for result in results:
+            if isinstance(result, Exception):
+                self._log.error(f"Error in reconnect callback: {result}")
+
+    def _cancel_reconnect_task(self):
+        if self._reconnect_task and not self._reconnect_task.done():
+            self._reconnect_task.cancel()
+        self._reconnect_task = None
 
     @property
     def connection_lock(self) -> asyncio.Lock:
@@ -184,6 +219,7 @@ class WebsocketAPI(ReconnectingWebsocket):
 
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         """Clean up responses before closing"""
+        self._cancel_reconnect_task()
         response_ids = list(self._responses.keys())  # Create a copy of keys
         for req_id in response_ids:
             future = self._responses.pop(req_id)  # Remove and get the future

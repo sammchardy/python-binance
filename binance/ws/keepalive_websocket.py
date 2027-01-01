@@ -37,11 +37,15 @@ class KeepAliveWebsocket(ReconnectingWebsocket):
         self._listen_token_expiration = (
             None  # Expiration time for listenToken-based subscriptions
         )
+        self._closing = False
 
     async def __aexit__(self, *args, **kwargs):
+        self._closing = True
         if self._timer:
             self._timer.cancel()
             self._timer = None
+        if self._uses_ws_api_subscription:
+            self._client.ws_api.remove_reconnect_callback(self._handle_reconnect)
         # Clean up subscription if it exists
         if self._subscription_id is not None:
             # Unregister the queue from ws_api before unsubscribing
@@ -139,10 +143,40 @@ class KeepAliveWebsocket(ReconnectingWebsocket):
             await self._before_connect()
             # Check if ws_api subscription was actually used
             if self._uses_ws_api_subscription:
+                self._closing = False
+                # The subscription ends with the ws_api connection
+                self._client.ws_api.add_reconnect_callback(self._handle_reconnect)
                 await self._after_connect()
                 return
         # For other keepalive types, use normal connection logic
         await super().connect()
+
+    async def _handle_reconnect(self):
+        """Subscribe again after ws_api has reconnected"""
+        if self._subscription_id is not None:
+            # The new connection can give the old ID to another socket
+            self._client.ws_api.unregister_subscription_queue(self._subscription_id)
+            self._subscription_id = None
+        for attempt in range(1, self.MAX_RECONNECTS + 1):
+            if self._closing:
+                return
+            try:
+                await self._before_connect()
+                break
+            except Exception as e:
+                self._log.error(f"Failed to restore {self._path}: {e}")
+                if attempt == self.MAX_RECONNECTS:
+                    await self._propagate_error({
+                        "e": "error",
+                        "type": e.__class__.__name__,
+                        "m": f"Failed to restore the subscription after a reconnect: {e}",
+                    })
+                    return
+                await asyncio.sleep(self._get_reconnect_wait(attempt))
+        if self._closing and self._subscription_id is not None:
+            # Closed while the request was on its way
+            self._client.ws_api.unregister_subscription_queue(self._subscription_id)
+            await self._unsubscribe_from_user_data_stream()
 
     async def recv(self):
         """Override recv to work without a read loop for ws_api subscriptions."""
