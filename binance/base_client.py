@@ -8,17 +8,29 @@ import hashlib
 import json
 import hmac
 import logging
+import re
 import time
+from decimal import Decimal
 from Crypto.PublicKey import RSA, ECC
 from Crypto.Hash import SHA256
 from Crypto.Signature import pkcs1_15, eddsa
 import urllib.parse as _urlencode
 from operator import itemgetter
-from urllib.parse import urlencode
+from urllib.parse import quote, unquote, urlencode
 
 from binance.ws.websocket_api import WebsocketAPI
 
 from .helpers import get_loop
+
+_ENCODED = re.compile("%[0-9A-Fa-f]{2}")
+# params that are url-encoded before the request is signed
+_PRE_ENCODED_PARAMS = (
+    "batchOrders",
+    "orders",
+    "orderidlist",
+    "origclientorderidlist",
+    "signature",
+)
 
 
 class BaseClient:
@@ -280,10 +292,13 @@ class BaseClient:
         if isinstance(private_key, Path):
             with open(private_key, encoding="utf-8") as f:
                 private_key = f.read()
-        if len(private_key) > 120:
-            self._is_rsa = True
-            return RSA.import_key(private_key, passphrase=private_key_pass)
-        return ECC.import_key(private_key)
+        try:
+            key = RSA.import_key(private_key, passphrase=private_key_pass)
+        except (ValueError, IndexError, TypeError):
+            # not an RSA key
+            return ECC.import_key(private_key, passphrase=private_key_pass)
+        self._is_rsa = True
+        return key
 
     def _create_api_uri(
         self, path: str, signed: bool = True, version: str = PUBLIC_API_VERSION
@@ -409,7 +424,14 @@ class BaseClient:
                 sig_func = self._rsa_signature
             else:
                 sig_func = self._ed25519_signature
-        query_string = "&".join([f"{d[0]}={_urlencode.quote(d[1]) if d[0] == 'symbol' else d[1]}" for d in self._order_params(data)])
+        params = self._order_params(data)
+        if uri_encode:
+            query_string = self._encode_signed_params(params)
+        else:
+            query_string = "&".join(
+                f"{key}={_urlencode.quote(value) if key == 'symbol' else value}"
+                for key, value in params
+            )
         res = sig_func(query_string)
         return self.encode_uri_component(res) if uri_encode else res
 
@@ -420,6 +442,10 @@ class BaseClient:
         params.setdefault("timestamp", int(time.time() * 1000 + self.timestamp_offset))
         params = dict(sorted(params.items()))
         return {**params, "signature": signature_func(params)}
+
+    def _generate_ws_futures_signature(self, data: Dict) -> str:
+        # the signature is sent inside a JSON payload, so it must not be url-encoded
+        return self._generate_signature(data, uri_encode=False)
 
     def _generate_ws_api_signature(self, data: Dict) -> str:
         sig_func = self._hmac_signature
@@ -457,7 +483,9 @@ class BaseClient:
             "params": params,
         }
         if signed:
-            payload["params"] = self._sign_ws_params(params, self._generate_signature)
+            payload["params"] = self._sign_ws_params(
+                params, self._generate_ws_futures_signature
+            )
         return await self.ws_future.request(id, payload)
 
     def _ws_futures_api_request_sync(self, method: str, signed: bool, params: dict):
@@ -477,7 +505,9 @@ class BaseClient:
             "params": params,
         }
         if signed:
-            payload["params"] = self._sign_ws_params(params, self._generate_signature)
+            payload["params"] = self._sign_ws_params(
+                params, self._generate_ws_futures_signature
+            )
         return await self.ws_future_coin.request(id, payload)
 
     def _ws_futures_coin_api_request_sync(
@@ -513,6 +543,16 @@ class BaseClient:
         )
 
     @staticmethod
+    def _next_kline_start(last_kline: List, timeframe: Optional[int]) -> int:
+        """Get the start time for the page of klines after the given one
+
+        Months have no fixed length, so there it is the time after the kline closed.
+        """
+        if timeframe is None:
+            return last_kline[6] + 1
+        return last_kline[0] + timeframe
+
+    @staticmethod
     def _get_version(version: int, **kwargs) -> int:
         if "data" in kwargs and "version" in kwargs["data"]:
             version_override = kwargs["data"].get("version")
@@ -523,6 +563,82 @@ class BaseClient:
     @staticmethod
     def uuid22(length=22):
         return format(random.getrandbits(length * 4), "x")
+
+    def _prepare_batch_orders(self, orders: List[Dict], id_param: str) -> str:
+        """Encode a list of orders for a batch order request
+
+        Orders without a client order id get one. The orders passed in are not changed,
+        so that the same list can be sent again.
+        """
+        orders = [
+            order
+            if id_param in order
+            else {**order, id_param: self.CONTRACT_ORDER_PREFIX + self.uuid22()}
+            for order in orders
+        ]
+        return self._encode_json_param(orders)
+
+    @staticmethod
+    def _encode_signed_params(params: List[Tuple[str, str]]) -> str:
+        """Percent-encode the parameters of a signed request
+
+        Binance checks the signature against the encoded payload, so the string that is
+        signed has to be the string that is sent. The lists of batch requests and the
+        signature are encoded already. Any other value is always encoded: skipping one
+        because it contains e.g. "%20" would let its "&" add parameters to the request.
+        """
+        return "&".join(
+            f"{key}={value}"
+            if key in _PRE_ENCODED_PARAMS and _ENCODED.search(value)
+            else f"{key}={quote(value, safe='')}"
+            for key, value in params
+        )
+
+    @staticmethod
+    def _encode_json_param(value) -> str:
+        """Encode a list parameter as url-encoded JSON
+
+        The encoding is done before the request is signed, because the signature is
+        generated from the url-encoded value.
+        """
+
+        def plain(item):
+            if isinstance(item, dict):
+                # Binance refuses booleans and some numbers (orderId) with -1102 if they
+                # are not sent as strings
+                return {key: text(val) for key, val in item.items()}
+            if isinstance(item, (list, tuple)):
+                return [plain(val) for val in item]
+            return item
+
+        def text(val):
+            if isinstance(val, bool):
+                return "true" if val else "false"
+            if isinstance(val, (int, float, Decimal)):
+                # str() and json write small numbers as 1e-05, which Binance rejects
+                return format(Decimal(str(val)), "f")
+            return val
+
+        return quote(json.dumps(plain(value), separators=(",", ":"), default=str))
+
+    @classmethod
+    def _encode_cancel_lists(cls, params: Dict) -> Dict:
+        """Encode the id lists of a batch cancel request
+
+        The lists can be given with the names Binance documents (``orderIdList`` and
+        ``origClientOrderIdList``) or in lower case, as a list or as a JSON string.
+        """
+        encoded = {}
+        for key, value in params.items():
+            if key.lower() in ("orderidlist", "origclientorderidlist"):
+                key = key.lower()
+                if not value:
+                    continue
+                if isinstance(value, str):
+                    value = json.loads(unquote(value))
+                value = cls._encode_json_param(value)
+            encoded[key] = value
+        return encoded
 
     @staticmethod
     def _order_params(data: Dict) -> List[Tuple[str, str]]:
@@ -570,7 +686,7 @@ class BaseClient:
             kwargs["data"]["timestamp"] = int(
                 time.time() * 1000 + self.timestamp_offset
             )
-            if self.REQUEST_RECVWINDOW:
+            if self.REQUEST_RECVWINDOW and kwargs["data"].get("recvWindow") is None:
                 kwargs["data"]["recvWindow"] = self.REQUEST_RECVWINDOW
             kwargs["data"]["signature"] = self._generate_signature(kwargs["data"])
 
@@ -585,8 +701,13 @@ class BaseClient:
             for i in reversed(null_args):
                 del kwargs["data"][i]
 
+        if signed:
+            # send exactly what was signed
+            kwargs["data"] = self._encode_signed_params(kwargs["data"])  # type: ignore
+            if method == "get" or force_params:
+                kwargs["params"] = kwargs.pop("data")
         # if get request assign data array to params value for requests lib
-        if data and (method == "get" or force_params):
+        elif data and (method == "get" or force_params):
             kwargs["params"] = "&".join(
                 "%s=%s" % (data[0], _urlencode.quote(data[1]) if data[0] == 'symbol' else data[1]) for data in kwargs["data"]
             )

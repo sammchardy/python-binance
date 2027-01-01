@@ -33,6 +33,7 @@ except ImportError:
 import websockets as ws
 
 from binance.exceptions import (
+    BinanceAPIException,
     BinanceWebsocketClosed,
     BinanceWebsocketUnableToConnect,
     BinanceWebsocketQueueOverflow,
@@ -151,6 +152,8 @@ class ReconnectingWebsocket:
         self.ws_state = WSListenerState.EXITING
         while self._handle_read_loop:
             await sleep(0.1)
+            # a reconnect that was in progress has changed the state
+            self.ws_state = WSListenerState.EXITING
         self._log.debug("Finished killing read_loop")
 
     async def _before_connect(self):
@@ -232,6 +235,7 @@ class ReconnectingWebsocket:
                     ConnectionClosedError,
                     ConnectionClosedOK,
                     BinanceWebsocketClosed,
+                    BinanceAPIException,
                 ) as e:
                     # reports errors and continue loop
                     self._log.error(f"{e.__class__.__name__} ({e})")

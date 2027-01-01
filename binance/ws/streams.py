@@ -95,13 +95,14 @@ class BinanceSocketManager:
         conn_id = f"{socket_type}_{path}"
         time_unit = getattr(self._client, "TIME_UNIT", None)
         if time_unit:
-            path = f"{path}?timeUnit={time_unit}"
+            sep = "&" if "?" in prefix + path else "?"
+            path = f"{path}{sep}timeUnit={time_unit}"
         if conn_id not in self._conns:
             self._conns[conn_id] = ReconnectingWebsocket(
                 path=path,
                 url=self._get_stream_url(stream_url),
                 prefix=prefix,
-                exit_coro=lambda p: self._exit_socket(f"{socket_type}_{p}"),
+                exit_coro=lambda p: self._exit_socket(conn_id),
                 is_binary=is_binary,
                 https_proxy=self._client.https_proxy,
                 max_queue_size=self._max_queue_size,
@@ -156,6 +157,7 @@ class BinanceSocketManager:
             if category:
                 stream_url = f"{stream_url}{category}/"
         else:
+            socket_type = BinanceSocketType.COIN_M_FUTURES
             stream_url = self.DSTREAM_URL
             if self.testnet:
                 stream_url = self.DSTREAM_TESTNET_URL
