@@ -12,6 +12,7 @@ from urllib.parse import parse_qs
 import pytest
 import requests_mock
 import websockets
+from aioresponses import aioresponses
 
 from binance import AsyncClient, Client, ThreadedWebsocketManager
 from binance.enums import HistoricalKlinesType
@@ -442,5 +443,36 @@ async def test_coin_historical_klines(start, end, limit, first, count):
         with patch.object(async_client, "futures_coin_klines", futures_coin_klines):
             klines = await async_client.get_historical_klines(*args)
         assert [k[0] for k in klines] == expected
+    finally:
+        await async_client.close_connection()
+
+
+@pytest.mark.parametrize(
+    "kind, url",
+    [
+        (HistoricalKlinesType.FUTURES_INDEX_PRICE, "https://fapi.binance.com/fapi/v1/"),
+        (HistoricalKlinesType.FUTURES_COIN_INDEX_PRICE, "https://dapi.binance.com/dapi/v1/"),
+    ],
+)
+@pytest.mark.asyncio
+async def test_index_price_klines_send_a_pair(kind, url):
+    """Index price klines refuse a request with symbol instead of pair"""
+    kline = [LISTED, "1", "1", "1", "1", "0", LISTED + 59999, "0", 1, "0", "0", "0"]
+    args = ("BTCUSD", "1m", LISTED, LISTED + 59999, None, kind)
+
+    client = Client("key", "secret", ping=False)
+    with requests_mock.mock() as m:
+        m.get(url + "indexPriceKlines", json=[kline])
+        assert client.get_historical_klines(*args) == [kline]
+        for request in m.request_history:
+            assert request.qs["pair"] == ["btcusd"] and "symbol" not in request.qs
+
+    async_client = AsyncClient()
+    try:
+        with aioresponses() as m:
+            m.get(re.compile(re.escape(url)), payload=[kline], repeat=True)
+            assert await async_client.get_historical_klines(*args) == [kline]
+            for _, sent in m.requests:
+                assert sent.query["pair"] == "BTCUSD" and "symbol" not in sent.query
     finally:
         await async_client.close_connection()

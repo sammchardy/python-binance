@@ -540,6 +540,13 @@ class BaseClient:
             if name in params and algo_name not in params:
                 params[algo_name] = params.pop(name)
 
+    @staticmethod
+    def _symbol_to_pair(params: Dict) -> Dict:
+        """Index price klines are requested with a pair instead of a symbol"""
+        if "symbol" in params and "pair" not in params:
+            params["pair"] = params.pop("symbol")
+        return params
+
     # COIN-M klines endpoints reject a longer time range
     COIN_KLINES_MAX_RANGE = 200 * 24 * 60 * 60 * 1000
     # COIN-M futures launched in August 2020

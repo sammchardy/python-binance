@@ -16,6 +16,7 @@ Unreleased
 - fix: depth cache managers raise ``ReadLoopClosed`` instead of blocking when the socket gave up reconnecting
 - fix: ``limit`` was ignored by the futures depth cache, values above 20 use the largest available stream (20 levels) #1210 #1237 #1257
 - fix: historical klines for COIN-M futures failed with "Maximum time interval is 200 days" #1265
+- fix: historical klines of the USD-M and COIN-M index price, which were requested with ``symbol`` instead of ``pair``
 - fix: small and large numbers were sent in scientific notation and rejected as illegal characters #1173 #1213
 - fix: ``Decimal`` params in signed WebSocket API requests #1575
 
