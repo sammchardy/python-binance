@@ -34,9 +34,9 @@ To keep the ThreadedDepthCacheManager running using `join()` to join it to the m
         def handle_depth_cache(depth_cache):
             print(f"symbol {depth_cache.symbol}")
             print("top 5 bids")
-            print(depth_cache.get_bids()[:5])
+            print(depth_cache.get_bids(limit=5))
             print("top 5 asks")
-            print(depth_cache.get_asks()[:5])
+            print(depth_cache.get_asks(limit=5))
             print("last update time {}".format(depth_cache.update_time))
 
         dcm_name = dcm.start_depth_cache(handle_depth_cache, symbol='BNBBTC')
@@ -119,9 +119,9 @@ Create the manager like so, passing the async api client, symbol and an optional
                 depth_cache = await dcm_socket.recv()
                 print("symbol {}".format(depth_cache.symbol))
                 print("top 5 bids")
-                print(depth_cache.get_bids()[:5])
+                print(depth_cache.get_bids(limit=5))
                 print("top 5 asks")
-                print(depth_cache.get_asks()[:5])
+                print(depth_cache.get_asks(limit=5))
                 print("last update time {}".format(depth_cache.update_time))
 
     if __name__ == "__main__":
@@ -197,9 +197,9 @@ Examples
             depth_cache = await dcm_socket.recv()
             print("symbol {}".format(depth_cache.symbol))
             print("top 5 bids")
-            print(depth_cache.get_bids()[:5])
+            print(depth_cache.get_bids(limit=5))
             print("top 5 asks")
-            print(depth_cache.get_asks()[:5])
+            print(depth_cache.get_asks(limit=5))
             print("last update time {}".format(depth_cache.update_time))
 
 To use the magic `__aenter__` and `__aexit__` functions to use this class without the `async with`
@@ -212,9 +212,9 @@ To use the magic `__aenter__` and `__aexit__` functions to use this class withou
     depth_cache = await dcm.recv()
     print("symbol {}".format(depth_cache.symbol))
     print("top 5 bids")
-    print(depth_cache.get_bids()[:5])
+    print(depth_cache.get_bids(limit=5))
     print("top 5 asks")
-    print(depth_cache.get_asks()[:5])
+    print(depth_cache.get_asks(limit=5))
     print("last update time {}".format(depth_cache.update_time))
 
     # exit the context manager

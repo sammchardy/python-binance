@@ -200,9 +200,9 @@ pass `testnet=True` when creating the client.
     def handle_dcm_message(depth_cache):
         print(f"symbol {depth_cache.symbol}")
         print("top 5 bids")
-        print(depth_cache.get_bids()[:5])
+        print(depth_cache.get_bids(limit=5))
         print("top 5 asks")
-        print(depth_cache.get_asks()[:5])
+        print(depth_cache.get_asks(limit=5))
         print("last update time {}".format(depth_cache.update_time))
 
     twm.start_kline_socket(callback=handle_socket_message, symbol='BNBBTC')
@@ -277,9 +277,9 @@ for more information.
                 depth_cache = await dcm_socket.recv()
                 print(f"symbol {depth_cache.symbol} updated:{depth_cache.update_time}")
                 print("Top 5 asks:")
-                print(depth_cache.get_asks()[:5])
+                print(depth_cache.get_asks(limit=5))
                 print("Top 5 bids:")
-                print(depth_cache.get_bids()[:5])
+                print(depth_cache.get_bids(limit=5))
 
         # Vanilla options Depth Cache works the same, update the symbol to a current one
         options_symbol = 'BTC-241227-41000-C'
@@ -289,9 +289,9 @@ for more information.
                 count += 1
                 print(f"symbol {depth_cache.symbol} updated:{depth_cache.update_time}")
                 print("Top 5 asks:")
-                print(depth_cache.get_asks()[:5])
+                print(depth_cache.get_asks(limit=5))
                 print("Top 5 bids:")
-                print(depth_cache.get_bids()[:5])
+                print(depth_cache.get_bids(limit=5))
 
         await client.close_connection()
 
