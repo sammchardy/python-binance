@@ -852,8 +852,10 @@ async def test_batch_order_signature(name, http_method, url, as_json):
         param, sent_param, value, expected = "orderIdList", "orderidlist", [1, 2], [1, 2]
     else:
         param = sent_param = "batchOrders"
-        value = [{"symbol": "BTCUSDT", "price": "1", "reduceOnly": False}]
-        expected = [{"symbol": "BTCUSDT", "price": "1", "reduceOnly": "false"}]
+        value = [{"orderId": 12, "price": "1", "quantity": 1e-05, "reduceOnly": False}]
+        expected = [
+            {"orderId": "12", "price": "1", "quantity": "0.00001", "reduceOnly": "false"}
+        ]
     params = {"symbol": "BTCUSDT", param: json.dumps(value) if as_json else value}
 
     client = Client("api_key", "api_secret", ping=False)

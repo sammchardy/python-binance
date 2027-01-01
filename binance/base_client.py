@@ -10,6 +10,7 @@ import hmac
 import logging
 import time
 import warnings
+from decimal import Decimal
 from Crypto.PublicKey import RSA, ECC
 from Crypto.Hash import SHA256
 from Crypto.Signature import pkcs1_15, eddsa
@@ -535,12 +536,19 @@ class BaseClient:
 
         def plain(item):
             if isinstance(item, dict):
-                return {key: plain(val) for key, val in item.items()}
+                # Binance refuses booleans and some numbers (orderId) with -1102 if they
+                # are not sent as strings
+                return {key: text(val) for key, val in item.items()}
             if isinstance(item, (list, tuple)):
                 return [plain(val) for val in item]
-            if isinstance(item, bool):
-                return "true" if item else "false"
             return item
+
+        def text(value):
+            if isinstance(value, bool):
+                return "true" if value else "false"
+            if isinstance(value, (int, float, Decimal)):
+                return format(Decimal(str(value)), "f")
+            return value
 
         encoded = {}
         for key, value in params.items():
