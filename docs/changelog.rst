@@ -19,6 +19,7 @@ Unreleased
 
 - fix: margin sockets stopped receiving events after 24 hours because the listenToken was never renewed
 - fix: ``margin_v2_*_margin_listen_key`` sent a signature that these endpoints do not take
+- fix: signature of the ``futures_v1_*_batch_order(s)`` and ``futures_coin_v1_put_batch_orders`` methods, which Binance refused with -1022
 - fix: wrong paths in ``enable_fast_withdraw_switch``, ``disable_fast_withdraw_switch`` and ``futures_v1_*_batch_order``, wrong HTTP method in ``papi_v1_post_ping``
 
 v1.0.38 - 2026-12-09

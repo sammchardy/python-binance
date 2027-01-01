@@ -16654,7 +16654,7 @@ class Client(BaseClient):
         :returns: API response
         """
         return self._request_futures_api(
-            "put", "batchOrders", signed=True, data=params, version=1
+            "put", "batchOrders", signed=True, data=self._encode_batch_params(params), version=1, force_params=True
         )
 
     def margin_v1_get_mining_statistics_user_list(self, **params):
@@ -16684,7 +16684,7 @@ class Client(BaseClient):
         :returns: API response
         """
         return self._request_futures_api(
-            "post", "batchOrders", signed=True, data=params, version=1
+            "post", "batchOrders", signed=True, data=self._encode_batch_params(params), version=1, force_params=True
         )
 
     def v3_get_ticker_trading_day(self, **params):
@@ -17431,7 +17431,7 @@ class Client(BaseClient):
         :returns: API response
         """
         return self._request_futures_api(
-            "put", "batchOrders", signed=True, data=params, version=1
+            "put", "batchOrders", signed=True, data=self._encode_batch_params(params), version=1, force_params=True
         )
 
     def options_v1_post_countdown_cancel_all_heart_beat(self, **params):
@@ -18077,7 +18077,7 @@ class Client(BaseClient):
         :returns: API response
         """
         return self._request_futures_coin_api(
-            "put", "batchOrders", signed=True, data=params, version=1
+            "put", "batchOrders", signed=True, data=self._encode_batch_params(params), version=1, force_params=True
         )
 
     def margin_v1_get_margin_delist_schedule(self, **params):
@@ -19392,7 +19392,7 @@ class Client(BaseClient):
         :returns: API response
         """
         return self._request_futures_api(
-            "delete", "batchOrders", signed=True, data=params, version=1
+            "delete", "batchOrders", signed=True, data=self._encode_batch_params(params), version=1, force_params=True
         )
 
     def margin_v1_get_eth_staking_eth_history_wbeth_rewards_history(self, **params):

@@ -5749,7 +5749,9 @@ class AsyncClient(BaseClient):
     margin_v1_post_capital_deposit_credit_apply.__doc__ = Client.margin_v1_post_capital_deposit_credit_apply.__doc__
             
     async def futures_v1_put_batch_order(self, **params):
-        return await self._request_futures_api("put", "batchOrders", signed=True, data=params, version=1)
+        return await self._request_futures_api(
+            "put", "batchOrders", signed=True, data=self._encode_batch_params(params), version=1, force_params=True
+        )
         
     futures_v1_put_batch_order.__doc__ = Client.futures_v1_put_batch_order.__doc__
             
@@ -5762,7 +5764,9 @@ class AsyncClient(BaseClient):
     margin_v1_get_mining_statistics_user_list.__doc__ = Client.margin_v1_get_mining_statistics_user_list.__doc__
             
     async def futures_v1_post_batch_order(self, **params):
-        return await self._request_futures_api("post", "batchOrders", signed=True, data=params, version=1)
+        return await self._request_futures_api(
+            "post", "batchOrders", signed=True, data=self._encode_batch_params(params), version=1, force_params=True
+        )
         
     futures_v1_post_batch_order.__doc__ = Client.futures_v1_post_batch_order.__doc__
             
@@ -5987,7 +5991,9 @@ class AsyncClient(BaseClient):
     margin_v1_get_broker_universal_transfer.__doc__ = Client.margin_v1_get_broker_universal_transfer.__doc__
             
     async def futures_v1_put_batch_orders(self, **params):
-        return await self._request_futures_api("put", "batchOrders", signed=True, data=params, version=1)
+        return await self._request_futures_api(
+            "put", "batchOrders", signed=True, data=self._encode_batch_params(params), version=1, force_params=True
+        )
         
     futures_v1_put_batch_orders.__doc__ = Client.futures_v1_put_batch_orders.__doc__
             
@@ -6190,7 +6196,9 @@ class AsyncClient(BaseClient):
     margin_v1_post_broker_sub_account_bnb_burn_spot.__doc__ = Client.margin_v1_post_broker_sub_account_bnb_burn_spot.__doc__
             
     async def futures_coin_v1_put_batch_orders(self, **params):
-        return await self._request_futures_coin_api("put", "batchOrders", signed=True, data=params, version=1)
+        return await self._request_futures_coin_api(
+            "put", "batchOrders", signed=True, data=self._encode_batch_params(params), version=1, force_params=True
+        )
         
     futures_coin_v1_put_batch_orders.__doc__ = Client.futures_coin_v1_put_batch_orders.__doc__
             
@@ -6603,7 +6611,9 @@ class AsyncClient(BaseClient):
     margin_v1_get_convert_exchange_info.__doc__ = Client.margin_v1_get_convert_exchange_info.__doc__
             
     async def futures_v1_delete_batch_order(self, **params):
-        return await self._request_futures_api("delete", "batchOrders", signed=True, data=params, version=1)
+        return await self._request_futures_api(
+            "delete", "batchOrders", signed=True, data=self._encode_batch_params(params), version=1, force_params=True
+        )
         
     futures_v1_delete_batch_order.__doc__ = Client.futures_v1_delete_batch_order.__doc__
             

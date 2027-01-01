@@ -1,14 +1,18 @@
 """Endpoint paths that follow Binance API changes, checked against a mocked transport."""
 
+import hashlib
+import hmac
+import json
 import re
 import time
 import warnings
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, parse_qsl, urlsplit
 
 import pytest
 import requests_mock
+from aioresponses import aioresponses
 
 from binance import BinanceSocketManager
 from binance.async_client import AsyncClient
@@ -819,3 +823,54 @@ async def test_margin_listen_token_is_renewed(new_id):
         if c.args[0] == "userDataStream.unsubscribe"
     ]
     assert unsubscribed == ([] if new_id == 1 else [1])
+
+
+BATCH_METHODS = [
+    ("futures_v1_post_batch_order", "POST", "https://fapi.binance.com/fapi/v1/batchOrders"),
+    ("futures_v1_put_batch_order", "PUT", "https://fapi.binance.com/fapi/v1/batchOrders"),
+    ("futures_v1_put_batch_orders", "PUT", "https://fapi.binance.com/fapi/v1/batchOrders"),
+    ("futures_coin_v1_put_batch_orders", "PUT", "https://dapi.binance.com/dapi/v1/batchOrders"),
+    ("futures_v1_delete_batch_order", "DELETE", "https://fapi.binance.com/fapi/v1/batchOrders"),
+]
+
+
+def _check_batch_payload(payload, param, expected):
+    """The signature has to match the encoded payload, and the list has to be JSON"""
+    signed, _, signature = payload.rpartition("&signature=")
+    digest = hmac.new(b"api_secret", signed.encode(), hashlib.sha256).hexdigest()
+    assert signature == digest
+    sent = dict(parse_qsl(signed, strict_parsing=True))
+    assert json.loads(sent[param]) == expected
+
+
+@pytest.mark.parametrize("as_json", [False, True])
+@pytest.mark.parametrize("name,http_method,url", BATCH_METHODS)
+@pytest.mark.asyncio
+async def test_batch_order_signature(name, http_method, url, as_json):
+    """Binance answered -1022, the list was encoded after it was signed"""
+    if http_method == "DELETE":
+        param, sent_param, value, expected = "orderIdList", "orderidlist", [1, 2], [1, 2]
+    else:
+        param = sent_param = "batchOrders"
+        value = [{"symbol": "BTCUSDT", "price": "1", "reduceOnly": False}]
+        expected = [{"symbol": "BTCUSDT", "price": "1", "reduceOnly": "false"}]
+    params = {"symbol": "BTCUSDT", param: json.dumps(value) if as_json else value}
+
+    client = Client("api_key", "api_secret", ping=False)
+    with requests_mock.mock() as m:
+        m.register_uri(http_method, url, json=[])
+        getattr(client, name)(**params)
+        request = m.last_request
+        _check_batch_payload(request.text or urlsplit(request.url).query, sent_param, expected)
+
+    async_client = AsyncClient("api_key", "api_secret")
+    try:
+        with aioresponses() as m:
+            m.add(re.compile(re.escape(url)), method=http_method, payload=[])
+            await getattr(async_client, name)(**params)
+            ((_, sent_url), (call,)), = m.requests.items()
+        _check_batch_payload(
+            call.kwargs["data"] or sent_url.raw_query_string, sent_param, expected
+        )
+    finally:
+        await async_client.close_connection()

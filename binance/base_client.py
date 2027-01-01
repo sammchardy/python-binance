@@ -527,6 +527,34 @@ class BaseClient:
         warnings.warn(message, DeprecationWarning, stacklevel=3)
 
     @staticmethod
+    def _encode_batch_params(params: Dict) -> Dict:
+        """Url-encode the JSON lists of a batch request before it is signed
+
+        The lists can be given as a list or as a JSON string.
+        """
+
+        def plain(item):
+            if isinstance(item, dict):
+                return {key: plain(val) for key, val in item.items()}
+            if isinstance(item, (list, tuple)):
+                return [plain(val) for val in item]
+            if isinstance(item, bool):
+                return "true" if item else "false"
+            return item
+
+        encoded = {}
+        for key, value in params.items():
+            if key.lower() in ("batchorders", "orderidlist", "origclientorderidlist"):
+                if key != "batchOrders":
+                    key = key.lower()
+                if isinstance(value, str):
+                    value = json.loads(_urlencode.unquote(value))
+                value = json.dumps(plain(value), separators=(",", ":"), default=str)
+                value = _urlencode.quote(value)
+            encoded[key] = value
+        return encoded
+
+    @staticmethod
     def _first_match(items: Any, key: str, value: Optional[str]) -> Any:
         """Pick one entry from a list endpoint that replaced a single-item endpoint."""
         if not isinstance(items, list):
