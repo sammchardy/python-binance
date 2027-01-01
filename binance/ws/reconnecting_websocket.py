@@ -143,14 +143,16 @@ class ReconnectingWebsocket:
         self._reconnects = 0
         await self._after_connect()
         if not self._handle_read_loop:
-            self._handle_read_loop = self._loop.call_soon_threadsafe(
-                asyncio.create_task, self._read_loop()
-            )
+            self._handle_read_loop = asyncio.create_task(self._read_loop())
 
     async def _kill_read_loop(self):
         self.ws_state = WSListenerState.EXITING
-        while self._handle_read_loop:
-            await sleep(0.1)
+        task = self._handle_read_loop
+        if isinstance(task, asyncio.Task):
+            # cancel instead of waiting for the next message, timeout or reconnect
+            task.cancel()
+            await asyncio.wait([task])
+        self._handle_read_loop = None
         self._log.debug("Finished killing read_loop")
 
     async def _before_connect(self):
@@ -220,6 +222,8 @@ class ReconnectingWebsocket:
                     # _no_message_received_reconnect
                 except asyncio.CancelledError as e:
                     self._log.debug(f"_read_loop cancelled error {e}")
+                    if self.ws_state == WSListenerState.EXITING:
+                        break
                     await self._propagate_error({
                         "e": "error",
                         "type": f"{e.__class__.__name__}",

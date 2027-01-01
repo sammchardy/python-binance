@@ -164,7 +164,7 @@ class KeepAliveWebsocket(ReconnectingWebsocket):
             self._start_socket_timer()
 
     def _start_socket_timer(self):
-        self._timer = self._loop.call_later(
+        self._timer = asyncio.get_running_loop().call_later(
             self._user_timeout, lambda: asyncio.create_task(self._keepalive_socket())
         )
 
