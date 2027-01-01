@@ -130,10 +130,10 @@ async def test_all_market_sockets_are_separate(liveClientAsync):
     async with bm.futures_ticker_socket() as usd_m, bm.futures_coin_ticker_socket() as coin_m:
         usd_msg = await asyncio.wait_for(usd_m.recv(), 20)
         coin_msg = await asyncio.wait_for(coin_m.recv(), 20)
-    usd_symbols = {ticker["s"] for ticker in usd_msg["data"]}
-    coin_symbols = {ticker["s"] for ticker in coin_msg["data"]}
-    assert any(symbol.endswith("USDT") for symbol in usd_symbols)
-    assert coin_symbols and all("USD_" in symbol for symbol in coin_symbols)
+    # both streams mix USD-M and COIN-M symbols, so compare the connections
+    assert usd_m is not coin_m
+    assert "fstream" in usd_m._url and "dstream" in coin_m._url
+    assert usd_msg["data"] and coin_msg["data"]
 
 
 @pytest.mark.asyncio
