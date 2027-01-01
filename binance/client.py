@@ -4,12 +4,11 @@ from typing import Dict, Optional, List, Union, Any
 import requests
 import time
 import warnings
-from urllib.parse import urlencode, quote
+from urllib.parse import urlencode
 
 from .base_client import BaseClient
 
 from .helpers import (
-    convert_list_to_json_array,
     interval_to_milliseconds,
     convert_ts_str,
 )
@@ -83,7 +82,7 @@ class Client(BaseClient):
             del kwargs["data"]
 
         if (
-            signed and self.PRIVATE_KEY and data
+            signed and self.PRIVATE_KEY and data and not isinstance(data, str)
         ):  # handle issues with signing using eddsa/rsa and POST requests
             dict_data = Client.convert_to_dict(data)
             signature = dict_data["signature"] if "signature" in dict_data else None
@@ -972,7 +971,7 @@ class Client(BaseClient):
                 output_data += temp_data
 
             # check if output_data is greater than limit and truncate if needed and break loop
-            if initial_limit_set and len(output_data) > limit:
+            if initial_limit_set and len(output_data) >= limit:
                 output_data = output_data[:limit]
                 break
 
@@ -983,10 +982,10 @@ class Client(BaseClient):
                 break
 
             # increment next call by our timeframe
-            start_ts = temp_data[-1][0] + timeframe
+            start_ts = self._next_kline_start(temp_data[-1], timeframe)
 
             # exit loop if we reached end_ts before reaching <limit> klines
-            if end_ts and start_ts >= end_ts:
+            if end_ts and start_ts > end_ts:
                 break
 
             # sleep after every 3rd call to be kind to the API
@@ -1117,10 +1116,10 @@ class Client(BaseClient):
 
             # set our start timestamp using the last value in the array
             # increment next call by our timeframe
-            start_ts = output_data[-1][0] + timeframe
+            start_ts = self._next_kline_start(output_data[-1], timeframe)
 
             # exit loop if we reached end_ts before reaching <limit> klines
-            if end_ts and start_ts >= end_ts:
+            if end_ts and start_ts > end_ts:
                 break
 
             # sleep after every 3rd call to be kind to the API
@@ -8043,12 +8042,9 @@ class Client(BaseClient):
         the url encoding is done on the special query param, batchOrders, in the early stage.
 
         """
-        for order in params["batchOrders"]:
-            if "newClientOrderId" not in order:
-                order["newClientOrderId"] = self.CONTRACT_ORDER_PREFIX + self.uuid22()
-        query_string = urlencode(params)
-        query_string = query_string.replace("%27", "%22")
-        params["batchOrders"] = query_string[12:]
+        params["batchOrders"] = self._prepare_batch_orders(
+            params["batchOrders"], "newClientOrderId"
+        )
         return self._request_futures_api(
             "post", "batchOrders", True, data=params, force_params=True
         )
@@ -8159,16 +8155,12 @@ class Client(BaseClient):
         https://developers.binance.com/docs/derivatives/usds-margined-futures/trade/rest-api/Cancel-Multiple-Orders
 
         """
-        if params.get("orderidlist"):
-            params["orderidlist"] = quote(
-                str(convert_list_to_json_array(params["orderidlist"]))
-            )
-        if params.get("origclientorderidlist"):
-            params["origclientorderidlist"] = quote(
-                str(convert_list_to_json_array(params["origclientorderidlist"]))
-            )
         return self._request_futures_api(
-            "delete", "batchOrders", True, force_params=True, data=params
+            "delete",
+            "batchOrders",
+            True,
+            data=self._encode_cancel_lists(params),
+            force_params=True,
         )
 
     def futures_countdown_cancel_all(self, **params):
@@ -8836,14 +8828,12 @@ class Client(BaseClient):
         the url encoding is done on the special query param, batchOrders, in the early stage.
 
         """
-        for order in params["batchOrders"]:
-            if "newClientOrderId" not in order:
-                order["newClientOrderId"] = self.CONTRACT_ORDER_PREFIX + self.uuid22()
-        query_string = urlencode(params)
-        query_string = query_string.replace("%27", "%22")
-        params["batchOrders"] = query_string[12:]
-
-        return self._request_futures_coin_api("post", "batchOrders", True, data=params)
+        params["batchOrders"] = self._prepare_batch_orders(
+            params["batchOrders"], "newClientOrderId"
+        )
+        return self._request_futures_coin_api(
+            "post", "batchOrders", True, data=params, force_params=True
+        )
 
     def futures_coin_modify_order(self, **params):
         """Modify an existing order. Currently only LIMIT order modification is supported.
@@ -9046,16 +9036,12 @@ class Client(BaseClient):
         https://developers.binance.com/docs/derivatives/coin-margined-futures/trade/rest-api/Cancel-Multiple-Orders
 
         """
-        if params.get("orderidlist"):
-            params["orderidlist"] = quote(
-                str(convert_list_to_json_array(params["orderidlist"]))
-            )
-        if params.get("origclientOrderidlist"):
-            params["origclientorderidlist"] = quote(
-                str(convert_list_to_json_array(params["origclientorderidlist"]))
-            )
         return self._request_futures_coin_api(
-            "delete", "batchOrders", True, data=params
+            "delete",
+            "batchOrders",
+            True,
+            data=self._encode_cancel_lists(params),
+            force_params=True,
         )
 
     def futures_coin_countdown_cancel_all(self, **params):
@@ -9858,15 +9844,15 @@ class Client(BaseClient):
 
         https://developers.binance.com/docs/derivatives/option/trade/Place-Multiple-Orders
 
-        :param orders: required - order list. Max 5 orders - [{"symbol":"BTC-210115-35000-C","price":"100","quantity":"0.0001","side":"BUY","type":"LIMIT"}]
+        :param orders: required - order list. Max 10 orders - [{"symbol":"BTC-210115-35000-C","price":"100","quantity":"0.0001","side":"BUY","type":"LIMIT"}]
         :type orders: list
         :param recvWindow: optional
         :type recvWindow: int
 
         """
-        for order in params["batchOrders"]:
-            if "newClientOrderId" not in order:
-                order["newClientOrderId"] = self.CONTRACT_ORDER_PREFIX + self.uuid22()
+        # `batchOrders` is accepted for backward compatibility
+        orders = params.pop("batchOrders", None) or params.pop("orders")
+        params["orders"] = self._prepare_batch_orders(orders, "clientOrderId")
         return self._request_options_api(
             "post", "batchOrders", signed=True, data=params
         )

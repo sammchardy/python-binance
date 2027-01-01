@@ -370,7 +370,7 @@ async def test_coin_batch_id_async():
         clientAsync = AsyncClient(api_key="api_key", api_secret="api_secret")
 
         def handler(url, **kwargs):
-            assert "x-cvBPrNm9" in kwargs["data"][0][1]
+            assert "x-cvBPrNm9" in kwargs["data"]
 
         m.post(
             "https://dapi.binance.com/dapi/v1/batchOrders",
