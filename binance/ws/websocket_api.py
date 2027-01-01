@@ -1,7 +1,7 @@
 from typing import Dict, Optional
 import asyncio
 
-from websockets import WebSocketClientProtocol  # type: ignore
+from websockets.protocol import State  # type: ignore
 
 from .constants import WSListenerState
 from .reconnecting_websocket import ReconnectingWebsocket
@@ -107,55 +107,49 @@ class WebsocketAPI(ReconnectingWebsocket):
             self._log.warning(f"WS api receieved unknown message: {parsed_msg}")
             return None
 
-    async def _ensure_ws_connection(self) -> None:
-        """Ensure WebSocket connection is established and ready
+    def _is_connected(self) -> bool:
+        return (
+            self.ws is not None
+            and self.ws.state not in (State.CLOSING, State.CLOSED)
+            and self.ws_state == WSListenerState.STREAMING
+        )
 
-        This function will:
-        1. Check if connection exists and is streaming
-        2. Attempt to connect if not
-        3. Wait for connection to be ready
-        4. Handle reconnection if needed
+    async def _wait_for_read_loop(self) -> None:
+        """Wait while the read loop restores the connection
+
+        A second connection opened in the meantime would have no reader, so the
+        responses to its requests would be lost.
         """
-        async with self.connection_lock:
-            try:
-                if (
-                    self.ws is None
-                    or (isinstance(self.ws, WebSocketClientProtocol) and self.ws.closed)
-                    or self.ws_state != WSListenerState.STREAMING
-                    or not self._handle_read_loop
-                ):
-                    if self.ws and not self._handle_read_loop:
+        deadline = asyncio.get_event_loop().time() + self.TIMEOUT
+        while self._handle_read_loop and not self._is_connected():
+            if asyncio.get_event_loop().time() > deadline:
+                raise BinanceWebsocketUnableToConnect(
+                    f"WebSocket did not reconnect within {self.TIMEOUT} seconds"
+                )
+            await asyncio.sleep(0.05)
+
+    async def _ensure_ws_connection(self) -> None:
+        """Ensure WebSocket connection is established and has a reader
+
+        The read loop reconnects by itself, so only connect here when it is not
+        running: before the first request, or after it gave up.
+        """
+        while not (self._handle_read_loop and self._is_connected()):
+            await self._wait_for_read_loop()
+            async with self.connection_lock:
+                if self._handle_read_loop:
+                    continue
+                try:
+                    if self.ws:
                         # nothing reads from this connection anymore
                         await self.ws.close()
                     await self.connect()
-
-                    # Wait for connection to be ready
-                    retries = 0
-                    while (
-                        self.ws_state != WSListenerState.STREAMING
-                        and retries < self.MAX_RECONNECTS
-                    ):
-                        if self.ws_state == WSListenerState.RECONNECTING:
-                            self._log.info("Connection is reconnecting, waiting...")
-                            await self._wait_for_reconnect()
-
-                        elif self.ws is None or self.ws.closed:
-                            self._log.info("Connection lost, reconnecting...")
-                            await self.connect()
-
-                        retries += 1
-                        await asyncio.sleep(self.MIN_RECONNECT_WAIT)
-
-                    if self.ws_state != WSListenerState.STREAMING:
-                        raise BinanceWebsocketUnableToConnect(
-                            f"Failed to establish connection after {retries} attempts"
-                        )
-
                     self._log.debug("WebSocket connection established")
-
-            except Exception as e:
-                self._log.error(f"Error ensuring WebSocket connection: {e}")
-                raise BinanceWebsocketUnableToConnect(f"Connection failed: {str(e)}")
+                except Exception as e:
+                    self._log.error(f"Error ensuring WebSocket connection: {e}")
+                    raise BinanceWebsocketUnableToConnect(
+                        f"Connection failed: {str(e)}"
+                    )
 
     async def request(self, id: str, payload: dict) -> dict:
         """Send request and wait for response"""

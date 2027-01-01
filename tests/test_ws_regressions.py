@@ -6,7 +6,7 @@ import pytest
 import websockets
 
 from binance.enums import FuturesType
-from binance.exceptions import BinanceAPIException
+from binance.exceptions import BinanceAPIException, BinanceWebsocketUnableToConnect
 from binance.ws.depthcache import (
     DepthCache,
     DepthCacheManager,
@@ -136,6 +136,60 @@ async def test_ws_api_still_raises_for_the_failed_request():
 
 
 # -- depth cache --
+
+
+@pytest.mark.asyncio
+async def test_ws_api_requests_during_a_reconnect():
+    """They wait for the read loop instead of opening a connection nobody reads"""
+    connections = []
+
+    async def handler(connection):
+        connections.append(connection)
+        async for raw in connection:
+            request = json.loads(raw)
+            await connection.send(
+                json.dumps({"id": request["id"], "status": 200, "result": {"ok": 1}})
+            )
+
+    async with websockets.serve(handler, "127.0.0.1", 0) as server:
+        port = server.sockets[0].getsockname()[1]
+        api = WebsocketAPI(url=f"ws://127.0.0.1:{port}")
+        api.TIMEOUT = 2
+        api._get_reconnect_wait = lambda attempts: 0.5
+        await api.request("0", {"id": "0", "method": "ping"})
+        await connections[0].close()
+        results = []
+        for delay in (0, 0.01, 0.1, 0.3, 0.3):
+            await asyncio.sleep(delay)
+            request_id = str(len(results) + 1)
+            results.append(
+                asyncio.ensure_future(
+                    api.request(request_id, {"id": request_id, "method": "ping"})
+                )
+            )
+        assert await asyncio.gather(*results) == [{"ok": 1}] * 5
+        assert len(connections) == 2
+        await api.close()
+
+
+@pytest.mark.asyncio
+async def test_ws_api_request_fails_when_the_reconnect_takes_too_long():
+    async def handler(connection):
+        async for raw in connection:
+            request = json.loads(raw)
+            await connection.send(json.dumps({"id": request["id"], "status": 200}))
+
+    async with websockets.serve(handler, "127.0.0.1", 0) as server:
+        port = server.sockets[0].getsockname()[1]
+        api = WebsocketAPI(url=f"ws://127.0.0.1:{port}")
+        api._get_reconnect_wait = lambda attempts: 1
+        await api.request("1", {"id": "1", "method": "ping"})
+        await api.ws.close()
+        api.TIMEOUT = 0.2
+        with pytest.raises(BinanceWebsocketUnableToConnect, match="did not reconnect"):
+            await api.request("2", {"id": "2", "method": "ping"})
+        # closing during a reconnect used to hang
+        await asyncio.wait_for(api.close(), 5)
 
 
 def _update(first, last, bids=(), asks=()):

@@ -152,6 +152,8 @@ class ReconnectingWebsocket:
         self.ws_state = WSListenerState.EXITING
         while self._handle_read_loop:
             await sleep(0.1)
+            # a reconnect that was in progress has changed the state
+            self.ws_state = WSListenerState.EXITING
         self._log.debug("Finished killing read_loop")
 
     async def _before_connect(self):
