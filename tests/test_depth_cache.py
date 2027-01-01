@@ -142,5 +142,19 @@ def test_unread_book_does_not_collect_changes_forever():
         cache.add_bid([f"{price}.0", "1.0"])
         cache.add_bid([f"{price}.0", "0.00000000"])
     cache.add_bid(["7.0", "1.0"])
-    assert len(cache._bids._changed) <= cache._bids.MAX_INCREMENTAL_CHANGES + 1
+    assert cache._bids._changed is None
     assert cache.get_bids() == [[7.0, 1.0]]
+
+
+def test_reads_after_many_and_few_changes(fresh_cache):
+    """A read sorts everything or only moves the changes, with the same result"""
+    model = {}
+    for changes in (3, 600, 2, 0, 501, 500, 1):
+        for i in range(changes):
+            price, quantity = str(1000 + i % 550), str((i + changes) % 3 or "0.00000000")
+            fresh_cache.add_ask([price, quantity])
+            model[price] = quantity
+            if quantity == "0.00000000":
+                del model[price]
+        expected = sorted([Decimal(p), Decimal(q)] for p, q in model.items())
+        assert fresh_cache.get_asks() == expected

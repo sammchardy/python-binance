@@ -15,6 +15,8 @@ from .threaded_stream import ThreadedApiManager
 # Shared by all caches so that a DepthCache can still be pickled and copied.
 _sort_lock = threading.Lock()
 
+_set_item = dict.__setitem__
+
 
 class PriceLevels(dict):  # ruff: ignore[subclass-builtin]
     """One side of an order book: a dict of raw price to quantity, readable in price order
@@ -29,7 +31,9 @@ class PriceLevels(dict):  # ruff: ignore[subclass-builtin]
     def __init__(self, conv_type: Callable = float):
         super().__init__()
         self._conv_type = conv_type
-        self._changed: Set[Any] = set()  # raw prices added or removed since last read
+        # raw prices added or removed since the last read. None means that the next read
+        # sorts everything, so a book that is only updated does not collect them.
+        self._changed: Optional[Set[Any]] = None
         self._converted: Dict[Any, Any] = {}  # raw price to converted price
         # raw and converted prices, both in ascending price order
         self._raw_order: List[Any] = []
@@ -39,10 +43,12 @@ class PriceLevels(dict):  # ruff: ignore[subclass-builtin]
         return self.__class__, (self._conv_type,), None, None, iter(self.items())
 
     def _track(self, raw):
-        # past the maximum everything is sorted again anyway, so stop collecting:
-        # the set must not grow forever in a book that is updated but never read
-        if len(self._changed) <= self.MAX_INCREMENTAL_CHANGES:
-            self._changed.add(raw)
+        # call this after the change: a read in another thread looks at the dict
+        changed = self._changed
+        if changed is not None:
+            changed.add(raw)
+            if len(changed) > self.MAX_INCREMENTAL_CHANGES:
+                self._changed = None
 
     def __setitem__(self, raw, quantity):
         is_new = raw not in self
@@ -55,9 +61,9 @@ class PriceLevels(dict):  # ruff: ignore[subclass-builtin]
         self._track(raw)
 
     def pop(self, raw, *default):
-        if raw in self:
-            self._track(raw)
-        return super().pop(raw, *default)
+        quantity = super().pop(raw, *default)
+        self._track(raw)
+        return quantity
 
     def _sort_all(self):
         self._changed = set()
@@ -78,11 +84,12 @@ class PriceLevels(dict):  # ruff: ignore[subclass-builtin]
         del self._raw_order[index]
 
     def _sync(self):
-        if len(self._changed) > self.MAX_INCREMENTAL_CHANGES:
+        changed = self._changed
+        if changed is None:
             self._sort_all()
             return
-        while self._changed:
-            raw = self._changed.pop()
+        while changed:
+            raw = changed.pop()
             if raw in self and raw not in self._converted:
                 self._insert(raw)
             elif raw not in self and raw in self._converted:
@@ -120,6 +127,9 @@ class DepthCache(object):
         self.conv_type: Callable = conv_type
         self._log = logging.getLogger(__name__)
 
+    # add_bid and add_ask run for every level of every update. They write to the dict
+    # directly and only call PriceLevels for prices that were added or removed.
+
     def add_bid(self, bid):
         """Add a bid to the cache
 
@@ -127,9 +137,16 @@ class DepthCache(object):
         :return:
 
         """
-        self._bids[bid[0]] = self.conv_type(bid[1])
+        side, price = self._bids, bid[0]
+        quantity = self.conv_type(bid[1])
         if bid[1] == "0.00000000":
-            del self._bids[bid[0]]
+            side.pop(price, None)
+        elif price in side:
+            _set_item(side, price, quantity)
+        else:
+            _set_item(side, price, quantity)
+            if side._changed is not None:
+                side._track(price)
 
     def add_ask(self, ask):
         """Add an ask to the cache
@@ -138,9 +155,16 @@ class DepthCache(object):
         :return:
 
         """
-        self._asks[ask[0]] = self.conv_type(ask[1])
+        side, price = self._asks, ask[0]
+        quantity = self.conv_type(ask[1])
         if ask[1] == "0.00000000":
-            del self._asks[ask[0]]
+            side.pop(price, None)
+        elif price in side:
+            _set_item(side, price, quantity)
+        else:
+            _set_item(side, price, quantity)
+            if side._changed is not None:
+                side._track(price)
 
     def get_bids(self, limit: Optional[int] = None):
         """Get the current bids, best price first
